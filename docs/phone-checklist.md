@@ -2,6 +2,52 @@
 
 Run these on a real phone. An emulator cannot prove them.
 
+## Notification
+- [ ] Songs with and without a cover: the title and buttons can be read in the notification
+      shade and on the lock screen.
+
+## Phase 11
+
+Jellyfin (needs a server)
+- [ ] Settings, Jellyfin: a wrong address, a wrong password and no connection each say so.
+- [ ] After signing in, the songs join the library with their covers, and play and seek.
+- [ ] With the server switched off, songs on the phone play as before.
+- [ ] Signing out takes the songs away; signing in again brings them back to their playlists.
+
+Last.fm (needs a build with the keys)
+- [ ] Connecting opens the browser and comes back to the app, which shows the name.
+- [ ] A song heard halfway appears on the profile. One heard in flight mode appears later.
+- [ ] After disconnecting, nothing more is sent.
+
+Android Auto (needs a car, or Google's Desktop Head Unit)
+- [ ] The four lists open, and a song plays with the rest of its list after it.
+- [ ] "Play ... on PulseWave" finds a song.
+- [ ] Switched off in the settings, the lists do not open.
+
+## Phase 10
+
+Skins
+- [ ] Vinyl and cassette turn while music plays, stop when paused, and stay smooth.
+- [ ] The arm and the tape are where the song is, also after seeking.
+- [ ] With Android's animations off, nothing turns.
+- [ ] Colours from the cover: all text can be read, in light and dark theme.
+- [ ] The skins fit with the phone on its side.
+
+## Phase 8
+
+Lyrics online
+- [ ] A song without lyrics offers "Find lyrics online". The title and artist are filled in,
+      and choosing a result shows it at once.
+- [ ] In flight mode, the saved lyrics still show after closing and reopening the app, and a
+      new search says there is no connection. Music plays on.
+- [ ] A Bangla song can be found and reads well.
+- [ ] Options, "Adjust the timing": the words move sooner and later, and the choice is kept.
+- [ ] Each style (list, large, one line at a time) follows the song, also with large fonts.
+- [ ] "Remove the saved copy" brings back the lyrics in the file, if it has any.
+- [ ] Settings, "Find lyrics by itself": off at first; when on, a known song gets its lyrics
+      without a search.
+- [ ] TalkBack reads the lyrics options and the search results sensibly.
+
 ## Phase 7
 
 Sound

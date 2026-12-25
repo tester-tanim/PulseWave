@@ -8,6 +8,7 @@ import io.github.testertanim.pulsewave.core.model.SongId
 import io.github.testertanim.pulsewave.core.model.filesToRead
 import io.github.testertanim.pulsewave.core.model.matchScan
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -21,9 +22,10 @@ private const val CHUNK = 500
 /** Brings the database up to date with a source, reading only what changed. */
 class LibraryScanner(private val database: PulseWaveDatabase) {
 
-    private val oneAtATime = Mutex()
+    /** One for each source, so that a slow server does not hold up the files on the phone. */
+    private val oneAtATime = ConcurrentHashMap<String, Mutex>()
 
-    suspend fun scan(source: MusicSource): ScanSummary = oneAtATime.withLock {
+    suspend fun scan(source: MusicSource): ScanSummary = oneAtATime.getOrPut(source.name, ::Mutex).withLock {
         withContext(Dispatchers.Default) {
             val dao = database.libraryDao()
             val rows = dao.known(source.name)

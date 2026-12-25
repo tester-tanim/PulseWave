@@ -18,6 +18,11 @@ val releaseKey = rootProject.file("signing.properties").takeIf { it.exists() }?.
     Properties().apply { file.inputStream().use { load(it) } }
 }
 
+// So are the app's own keys for Last.fm. Without them the app does not offer it.
+val lastFmKeys = Properties().apply {
+    rootProject.file("lastfm.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+
 android {
     namespace = "io.github.testertanim.pulsewave"
     compileSdk = 36
@@ -27,8 +32,10 @@ android {
         minSdk = 26
         targetSdk = 36
         // Version 1.2.3 has the code 10203. The update check compares both.
-        versionCode = 10100
-        versionName = "1.1.0"
+        versionCode = 10200
+        versionName = "1.2.0"
+        buildConfigField("String", "LASTFM_KEY", "\"${lastFmKeys.getProperty("key", "")}\"")
+        buildConfigField("String", "LASTFM_SECRET", "\"${lastFmKeys.getProperty("secret", "")}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -85,6 +92,7 @@ dependencies {
     implementation(project(":core:database"))
     implementation(project(":lyrics"))
     implementation(project(":playback"))
+    implementation(project(":source:jellyfin"))
     implementation(project(":source:local"))
 
     implementation(platform(libs.compose.bom))
@@ -97,6 +105,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.coil.compose)
+    // Covers from the listener's own server.
+    implementation(libs.coil.network.ktor)
+    // Sends plays to Last.fm once there is a connection.
+    implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
@@ -104,6 +116,7 @@ dependencies {
     implementation(libs.coroutines.android)
     // Writes and reads backup files.
     implementation(libs.serialization.json)
+    implementation(libs.ktor.client.android)
 
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
@@ -111,6 +124,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.turbine)
+    testImplementation(libs.ktor.client.mock)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)

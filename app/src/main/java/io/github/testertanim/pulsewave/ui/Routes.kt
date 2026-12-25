@@ -18,12 +18,15 @@ internal object Routes {
     const val PLAYLIST = "playlist/{playlist}"
     const val FAVOURITES = "favourites"
     const val LYRICS = "lyrics"
+    const val LYRICS_SEARCH = "lyrics/{song}"
     const val SETTINGS = "settings"
     const val BATTERY = "battery"
     const val UPDATE = "update"
     const val CRASHES = "crashes"
     const val SOUND = "sound"
     const val BACKUP = "backup"
+    const val JELLYFIN = "jellyfin"
+    const val LASTFM = "lastfm"
     const val TAGS = "tags/{song}"
 
     /** The screens that have the mini player under them. */
@@ -34,6 +37,7 @@ internal object Routes {
     fun artist(id: String) = "artist/${Uri.encode(id)}"
     fun genre(name: String) = "genre/${Uri.encode(name)}"
     fun playlist(id: Long) = "playlist/$id"
+    fun lyricsSearch(song: SongId) = "lyrics/${Uri.encode(song.value)}"
     fun tags(song: SongId) = "tags/${Uri.encode(song.value)}"
 }
 

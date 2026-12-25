@@ -94,6 +94,47 @@ class ListsTest {
     }
 
     @Test
+    fun lyricsKeepTheirTextWhenTheTimingChanges() = runBlocking {
+        val dao = database.lyricsDao()
+        // Lyrics from the file have only their timing saved.
+        dao.setOffset("local:1", 500)
+        assertEquals(LyricsEntity("local:1", null, null, 500, null), dao.saved("local:1").first())
+
+        val saved = LyricsEntity("local:2", "[00:01.00]x", "x", 0, "lrclib")
+        dao.save(saved)
+        dao.setOffset("local:2", -250)
+        assertEquals(saved.copy(offsetMs = -250), dao.saved("local:2").first())
+        dao.remove("local:2")
+        assertNull(dao.saved("local:2").first())
+        assertEquals("Song 1", dao.describe("local:1")?.title)
+    }
+
+    @Test
+    fun onlyPlaysThatLastFmTakesAreKeptForIt() = runBlocking {
+        val dao = database.scrobbleDao()
+        val song = SongEntity(
+            "local:90", "local", "90", "s", "Long", "Artist", null, null, null, null, 200_000,
+            "content://90", null, null, 1, true, "/m", "90.mp3", 1,
+        )
+        database.libraryDao().upsertSongs(
+            listOf(
+                song,
+                song.copy(id = "local:91", sourceId = "91", artist = null),
+                song.copy(id = "local:92", sourceId = "92", durationMs = 20_000),
+            ),
+        )
+        listOf("local:90", "local:91", "local:92", "local:gone").forEachIndexed { index, id ->
+            dao.add(id, playedAt = index + 1L)
+        }
+        // The same play reported again at its end.
+        dao.add("local:90", playedAt = 1)
+
+        assertEquals(listOf(ScrobbleEntity(1, "Long", "Artist", null, 200_000)), dao.oldest(50))
+        dao.remove(listOf(1))
+        assertEquals(0, dao.waiting().first())
+    }
+
+    @Test
     fun aMissingFileStaysInItsPlaylist() = runBlocking {
         val id = create("Mine")
         playlists.add(id, ids(1, 2))

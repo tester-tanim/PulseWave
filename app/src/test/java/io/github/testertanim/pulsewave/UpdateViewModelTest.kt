@@ -2,9 +2,6 @@ package io.github.testertanim.pulsewave
 
 import app.cash.turbine.test
 import io.github.testertanim.pulsewave.core.model.Version
-import io.github.testertanim.pulsewave.data.AppSettings
-import io.github.testertanim.pulsewave.data.Appearance
-import io.github.testertanim.pulsewave.data.ThemeChoice
 import io.github.testertanim.pulsewave.ui.settings.UpdateState
 import io.github.testertanim.pulsewave.ui.settings.UpdateViewModel
 import io.github.testertanim.pulsewave.update.Release
@@ -14,7 +11,6 @@ import io.github.testertanim.pulsewave.update.Updater
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -40,20 +36,6 @@ class UpdateViewModelTest {
             return newer()
         }
         override suspend fun download(release: Release, progress: (Float) -> Unit) = fetch()
-    }
-
-    private class FakeSettings(automatic: Boolean, var last: Long = 0) : AppSettings {
-        override val appearance = MutableStateFlow(Appearance())
-        override val checkForUpdates = MutableStateFlow(automatic)
-        override suspend fun setTheme(theme: ThemeChoice) = Unit
-        override suspend fun setWallpaperColours(on: Boolean) = Unit
-        override suspend fun setCheckForUpdates(on: Boolean) {
-            checkForUpdates.value = on
-        }
-        override suspend fun lastUpdateCheckMs() = last
-        override suspend fun setLastUpdateCheckMs(time: Long) {
-            last = time
-        }
     }
 
     private val updater = FakeUpdater()

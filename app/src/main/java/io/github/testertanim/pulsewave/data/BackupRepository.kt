@@ -101,6 +101,9 @@ class DefaultBackupRepository @Inject constructor(
                 appSettings.appearance.first(),
                 appSettings.checkForUpdates.first(),
                 librarySettings.hiddenFolders.first(),
+                appSettings.onlineLyrics.first(),
+                appSettings.lyricsStyle.first(),
+                appSettings.nowPlayingLook.first(),
                 librarySettings.sorting.first(),
                 soundSettings.sound.first(),
             ),
@@ -111,6 +114,9 @@ class DefaultBackupRepository @Inject constructor(
         appSettings.setTheme(settings.themeChoice())
         appSettings.setWallpaperColours(settings.wallpaperColours)
         appSettings.setCheckForUpdates(settings.checkForUpdates)
+        appSettings.setOnlineLyrics(settings.onlineLyrics)
+        appSettings.setLyricsStyle(settings.lyricsStyleChoice())
+        appSettings.setNowPlayingLook(settings.nowPlayingLook())
         librarySettings.setHiddenFolders(settings.hiddenFolders.toSet())
         librarySettings.setSorting(settings.sorting())
         soundSettings.set(settings.sound())

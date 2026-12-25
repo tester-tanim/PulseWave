@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Only for looking for and downloading updates of the app itself. -->
+    <!-- For updates of the app itself, lyrics, and the services the listener connects. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -10,16 +11,19 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
 
-    <!-- Legacy storage lets Android 10 open .lrc files; later versions ignore it. -->
+    <!-- Legacy storage lets Android 10 open .lrc files; later versions ignore it.
+         The service that lint misses here is in the playback module's manifest. -->
     <application
         android:name=".PulseWaveApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security"
         android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.PulseWave">
+        android:theme="@style/Theme.PulseWave"
+        tools:ignore="MissingMediaBrowserServiceIntentFilter">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -29,7 +33,24 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- "Play ... on PulseWave", said to the phone. -->
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- Where Last.fm sends the listener back to after they have signed in. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="pulsewave" android:host="lastfm" />
+            </intent-filter>
         </activity>
+
+        <!-- Says that Android Auto can show the library. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
 
         <receiver
             android:name=".widget.PlayerWidget"

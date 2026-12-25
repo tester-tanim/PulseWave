@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Many home servers have no certificate, and their addresses cannot be known here. The
+     Jellyfin page says so when a connection is not encrypted. Everything else uses https. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

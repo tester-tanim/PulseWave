@@ -1,8 +1,9 @@
 # PulseWave
 
-A music player for Android 8.0 and later. No ads and no tracking. It goes online only to
-look for and download its own updates from this repository, when asked to or once a day if
-that is switched on.
+A music player for Android 8.0 and later. No ads and no tracking. It goes online only for
+its own updates, from this repository, for lyrics, from [lrclib.net](https://lrclib.net), and
+for the services you connect: your own Jellyfin server and Last.fm. None of it happens by
+itself unless that is switched on.
 
 ## Build
 
@@ -37,6 +38,17 @@ Build it with `./gradlew :app:assembleRelease`. The APK is written to
 `app/build/outputs/apk/release/`. Without `signing.properties` it builds unsigned, which
 cannot be installed.
 
+### Last.fm
+
+Scrobbling needs an API account, made at https://www.last.fm/api/account/create with
+`pulsewave://lastfm` as its callback URL. Put its key and shared secret in
+`lastfm.properties` beside `settings.gradle.kts` (git ignores it):
+
+    key=...
+    secret=...
+
+Without that file the app builds as usual and does not mention Last.fm.
+
 To publish a version:
 
 1. Raise `versionName` and `versionCode` in `app/build.gradle.kts`. Version 1.2.3 has the
@@ -64,7 +76,8 @@ needs its copyright notice in `app/src/main/assets/notices.txt`; the check says 
 | `core:model` | Plain Kotlin types, `MusicSource`, search, queue rules, play counting and rescan matching |
 | `core:database` | The Room library, the scanner, the play history, playlists and the saved queue |
 | `playback` | `PlaybackService`, `PlayerController`, speed, the sleep timer, sound effects and crossfade |
-| `lyrics` | Finding and reading lyrics |
+| `lyrics` | Finding and reading lyrics, in files and on lrclib.net |
+| `source:jellyfin` | Music on a Jellyfin server, through its web API |
 | `source:local` | Music on the device, through MediaStore, and the tag editor |
 
 CI runs the tests that need no device. Run `connectedDebugAndroidTest` yourself
@@ -75,8 +88,11 @@ of it. The exported schemas are in `core/database/schemas/`.
 
 A song goes into the play history once half of it, or four minutes, has been heard.
 
-Lyrics come from an `.lrc` file with the song's name beside it, or else from the song
-file's own tags.
+Lyrics come from a copy saved in the app, else from an `.lrc` file with the song's name
+beside it, else from the song file's own tags, else, if that is switched on, from lrclib.net.
+What is found or chosen there is saved, so it works offline afterwards. The search sends the
+title, artist, album and length of the song. The service asks for one request at a time and
+says how long to wait when it is busy; `LrcLib` keeps to both.
 
 Shuffling rearranges the queue itself, so the queue screen always shows what plays
 next; the earlier order is kept to go back to. The queue is saved as it changes, and
@@ -93,10 +109,26 @@ its song out. `Decks` holds both; everything that listens to the player goes thr
 The tag editor tries every change on a copy of the file first. The widget is drawn from
 the app but fed by the playback service, so it works with the app closed.
 
-A backup is a JSON file with the playlists, favourites, history and settings. Restoring
-adds to what is there, and finds songs by place, then by name and size, then by title,
+A backup is a JSON file with the playlists, favourites, history and settings, but not the
+saved lyrics. Restoring adds to what is there, and finds songs by place, then by name and size, then by title,
 artist and length. A change that an older app could not read needs a higher `FORMAT` in
 `BackupFile.kt`.
+
+The skins of Now Playing are drawn in code. What turns is read only while drawing, so a
+frame recomposes nothing, and it stops when paused, hidden, or when Android's animations are
+off. Colours from a cover are changed until text can be read on them.
+
+A Jellyfin song's address in the library is only `jellyfin://song/` and its ID. The service
+asks for the real address and the sign-in token each time it opens one. Accounts are kept in
+a file that Android does not back up. Files are played as they are on the server, without
+conversion. Many home servers have no certificate, so plain `http` is allowed; the page for
+Jellyfin warns about it.
+
+Plays for Last.fm wait in the database until WorkManager finds a connection.
+
+Android Auto sees the library through `LibraryTree`. Only cars, the system and PulseWave
+itself may browse it. For an app that is not from the Play Store, Android Auto needs
+"Unknown sources" switched on in its developer settings.
 
 ## End-to-end test
 

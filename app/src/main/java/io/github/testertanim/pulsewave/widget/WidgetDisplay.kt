@@ -18,6 +18,8 @@ import io.github.testertanim.pulsewave.core.model.QueueStore
 import io.github.testertanim.pulsewave.playback.NowPlayingDisplay
 import io.github.testertanim.pulsewave.playback.Shown
 import java.io.IOException
+import java.io.InputStream
+import java.net.URL
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -139,14 +141,14 @@ class WidgetDisplay @Inject constructor(
 
     private fun readCover(uri: Uri): Bitmap? = try {
         val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use {
+        open(uri)?.use {
             BitmapFactory.decodeStream(it, null, size)
         }
         val shorter = minOf(size.outWidth, size.outHeight)
         val options = BitmapFactory.Options().apply {
             inSampleSize = maxOf(1, Integer.highestOneBit(maxOf(1, shorter / COVER_PIXELS)))
         }
-        context.contentResolver.openInputStream(uri)
+        open(uri)
             ?.use { BitmapFactory.decodeStream(it, null, options) }
             ?.let(::square)
     } catch (error: IOException) {
@@ -156,6 +158,16 @@ class WidgetDisplay @Inject constructor(
     } catch (error: SecurityException) {
         Log.w("PulseWave", "The widget may not read the cover", error)
         null
+    }
+
+    /** Covers of songs on a server come from there. */
+    private fun open(uri: Uri): InputStream? = when (uri.scheme) {
+        "http", "https" -> URL(uri.toString()).openConnection().run {
+            connectTimeout = 10_000
+            readTimeout = 10_000
+            getInputStream()
+        }
+        else -> context.contentResolver.openInputStream(uri)
     }
 
     private fun square(picture: Bitmap): Bitmap {

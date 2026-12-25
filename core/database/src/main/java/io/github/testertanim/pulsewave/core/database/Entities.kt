@@ -93,6 +93,35 @@ data class QueueItemEntity(
     val originalPosition: Int?,
 )
 
+/**
+ * Lyrics kept in the app, and how far they are moved against the music. Added in version 4.
+ * With no text, only the timing is kept, for lyrics that come with the song's file.
+ */
+@Entity(tableName = "lyrics")
+data class LyricsEntity(
+    @PrimaryKey val songId: String,
+    /** LRC text. */
+    val syncedText: String?,
+    val plainText: String?,
+    /** Positive shows the lines sooner. */
+    val offsetMs: Long,
+    /** Where the text is from. */
+    val provider: String?,
+)
+
+/**
+ * A play that Last.fm has not been told about yet. Added in version 4. The words are copied,
+ * as the song may be renamed or gone by then.
+ */
+@Entity(tableName = "scrobble")
+data class ScrobbleEntity(
+    @PrimaryKey val playedAt: Long,
+    val title: String,
+    val artist: String,
+    val album: String?,
+    val durationMs: Long,
+)
+
 /** Shuffle and repeat. There is only the row with ID 0. */
 @Entity(tableName = "queue_modes")
 data class QueueModesEntity(@PrimaryKey val id: Int = 0, val shuffle: Boolean, val repeat: String)

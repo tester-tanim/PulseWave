@@ -60,6 +60,22 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun version4KeepsThePlaylistsAndAddsLyrics() {
+        helper.createDatabase(NAME, 3).use {
+            it.execSQL("INSERT INTO playlist (name, createdAt) VALUES ('Mine', 1)")
+        }
+
+        helper.runMigrationsAndValidate(NAME, 4, true).use { database ->
+            database.query("SELECT name FROM playlist").use {
+                it.moveToFirst()
+                assertEquals("Mine", it.getString(0))
+            }
+            database.execSQL("INSERT INTO lyrics VALUES ('local:1', '[00:01.00]x', NULL, 250, 'lrclib')")
+            database.execSQL("INSERT INTO scrobble VALUES (1, 'Title', 'Artist', NULL, 60000)")
+        }
+    }
+
     private companion object {
         const val NAME = "migration-test.db"
     }

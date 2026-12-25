@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -27,7 +28,11 @@ dependencies {
     implementation(libs.coroutines.android)
     // Reads the tags inside a song file without playing it.
     implementation(libs.media3.inspector)
+    // Asks lrclib.net for lyrics.
+    api(libs.ktor.client.core)
+    implementation(libs.serialization.json)
     testImplementation(libs.junit)
+    testImplementation(libs.ktor.client.mock)
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.runner)
 }

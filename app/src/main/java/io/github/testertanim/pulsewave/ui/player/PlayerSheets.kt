@@ -104,7 +104,7 @@ private fun TimeLeft(timer: SleepTimer.At) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Sheet(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+internal fun Sheet(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         // Half open, the lower choices would sit off the screen.
@@ -122,7 +122,7 @@ private fun Sheet(title: String, onDismiss: () -> Unit, content: @Composable () 
 }
 
 @Composable
-private fun Option(text: String, chosen: Boolean, onChoose: () -> Unit) {
+internal fun Option(text: String, chosen: Boolean, onChoose: () -> Unit) {
     ListItem(
         headlineContent = { Text(text) },
         leadingContent = { RadioButton(selected = chosen, onClick = null) },

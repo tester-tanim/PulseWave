@@ -22,6 +22,24 @@ private val WALLPAPER_COLOURS = booleanPreferencesKey("wallpaper_colours")
 private val CHECK_FOR_UPDATES = booleanPreferencesKey("check_for_updates")
 private val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
 
+private val ONLINE_LYRICS = booleanPreferencesKey("online_lyrics")
+private val LYRICS_STYLE = stringPreferencesKey("lyrics_style")
+private val SKIN = stringPreferencesKey("skin")
+private val COVER_COLOURS = booleanPreferencesKey("cover_colours")
+private val ANDROID_AUTO = booleanPreferencesKey("android_auto")
+
+/** All lines, the same but larger, or only the one being sung. */
+enum class LyricsStyle { List, Large, Focus }
+
+/** What Now Playing draws in the place of the cover. */
+enum class Skin { Cover, Vinyl, Cassette }
+
+data class NowPlayingLook(
+    val skin: Skin = Skin.Cover,
+    /** Whether the page takes its colours from the cover. */
+    val coverColours: Boolean = false,
+)
+
 enum class ThemeChoice { System, Light, Dark }
 
 /** How the app looks. */
@@ -38,9 +56,21 @@ interface AppSettings {
     /** Off unless switched on: the app stays offline until asked. */
     val checkForUpdates: Flow<Boolean>
 
+    /** Whether to look online for lyrics that a song does not bring. Off unless switched on. */
+    val onlineLyrics: Flow<Boolean>
+    val lyricsStyle: Flow<LyricsStyle>
+    val nowPlayingLook: Flow<NowPlayingLook>
+
+    /** Whether a car may show the library. */
+    val androidAuto: Flow<Boolean>
+
     suspend fun setTheme(theme: ThemeChoice)
     suspend fun setWallpaperColours(on: Boolean)
     suspend fun setCheckForUpdates(on: Boolean)
+    suspend fun setOnlineLyrics(on: Boolean)
+    suspend fun setLyricsStyle(style: LyricsStyle)
+    suspend fun setNowPlayingLook(look: NowPlayingLook)
+    suspend fun setAndroidAuto(on: Boolean)
 
     /** When the app last looked for an update by itself, or 0. */
     suspend fun lastUpdateCheckMs(): Long
@@ -73,6 +103,29 @@ class StoredAppSettings @Inject constructor(
         .map { it[CHECK_FOR_UPDATES] ?: false }
         .distinctUntilChanged()
 
+    override val onlineLyrics: Flow<Boolean> = stored
+        .map { it[ONLINE_LYRICS] ?: false }
+        .distinctUntilChanged()
+
+    override val lyricsStyle: Flow<LyricsStyle> = stored
+        .map {
+            LyricsStyle.entries.find { style -> style.name == it[LYRICS_STYLE] } ?: LyricsStyle.List
+        }
+        .distinctUntilChanged()
+
+    override val nowPlayingLook: Flow<NowPlayingLook> = stored
+        .map {
+            NowPlayingLook(
+                skin = Skin.entries.find { skin -> skin.name == it[SKIN] } ?: Skin.Cover,
+                coverColours = it[COVER_COLOURS] ?: false,
+            )
+        }
+        .distinctUntilChanged()
+
+    override val androidAuto: Flow<Boolean> = stored
+        .map { it[ANDROID_AUTO] ?: true }
+        .distinctUntilChanged()
+
     override suspend fun setTheme(theme: ThemeChoice) {
         context.settingsStore.edit { it[THEME] = theme.name }
     }
@@ -83,6 +136,25 @@ class StoredAppSettings @Inject constructor(
 
     override suspend fun setCheckForUpdates(on: Boolean) {
         context.settingsStore.edit { it[CHECK_FOR_UPDATES] = on }
+    }
+
+    override suspend fun setOnlineLyrics(on: Boolean) {
+        context.settingsStore.edit { it[ONLINE_LYRICS] = on }
+    }
+
+    override suspend fun setLyricsStyle(style: LyricsStyle) {
+        context.settingsStore.edit { it[LYRICS_STYLE] = style.name }
+    }
+
+    override suspend fun setNowPlayingLook(look: NowPlayingLook) {
+        context.settingsStore.edit {
+            it[SKIN] = look.skin.name
+            it[COVER_COLOURS] = look.coverColours
+        }
+    }
+
+    override suspend fun setAndroidAuto(on: Boolean) {
+        context.settingsStore.edit { it[ANDROID_AUTO] = on }
     }
 
     override suspend fun lastUpdateCheckMs(): Long =

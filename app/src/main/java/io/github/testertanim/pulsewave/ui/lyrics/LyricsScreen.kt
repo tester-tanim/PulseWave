@@ -1,63 +1,62 @@
 package io.github.testertanim.pulsewave.ui.lyrics
 
-import android.provider.Settings
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import io.github.testertanim.pulsewave.R
-import io.github.testertanim.pulsewave.lyrics.LyricLine
+import io.github.testertanim.pulsewave.core.model.SongId
+import io.github.testertanim.pulsewave.data.LyricsStyle
 import io.github.testertanim.pulsewave.lyrics.Lyrics
-import io.github.testertanim.pulsewave.lyrics.lineAt
+import io.github.testertanim.pulsewave.lyrics.OnlineProblem
 import io.github.testertanim.pulsewave.playback.PlayerState
 import io.github.testertanim.pulsewave.ui.common.Message
 import io.github.testertanim.pulsewave.ui.player.MiniPlayer
-import kotlinx.coroutines.delay
+import io.github.testertanim.pulsewave.ui.player.Option
+import io.github.testertanim.pulsewave.ui.player.Sheet
+import java.text.NumberFormat
+import kotlin.math.abs
 
-/** After scrolling by hand, how long the list stays where it was put. */
-private const val LEFT_ALONE_MS = 4_000L
+/** How far one tap moves the words. */
+private const val TIMING_STEP_MS = 250L
+
+/** More than this means that they are the words of another recording. */
+private const val LARGEST_OFFSET_MS = 30_000L
 
 data class LyricsActions(
     val back: () -> Unit,
@@ -66,18 +65,26 @@ data class LyricsActions(
     val togglePlayPause: () -> Unit,
     val next: () -> Unit,
     val openNowPlaying: () -> Unit,
+    val findOnline: (SongId) -> Unit,
+    val setStyle: (LyricsStyle) -> Unit,
+    val setOffset: (SongId, Long) -> Unit,
+    val removeSaved: (SongId) -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LyricsScreen(
     page: LyricsPage,
+    style: LyricsStyle,
     state: PlayerState,
     /** Read repeatedly to follow the song. */
     positionMs: () -> Long,
     snackbar: SnackbarHostState,
     actions: LyricsActions,
 ) {
+    var menu by remember { mutableStateOf(false) }
+    var timing by rememberSaveable { mutableStateOf(false) }
+    val synced = (page as? LyricsPage.Shown)?.takeIf { it.lyrics is Lyrics.Synced }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -90,19 +97,37 @@ fun LyricsScreen(
                         )
                     }
                 },
+                actions = {
+                    if (page is LyricsPage.Shown) {
+                        IconButton(onClick = { menu = true }) {
+                            Icon(
+                                painterResource(R.drawable.ic_more),
+                                contentDescription = stringResource(R.string.lyrics_options),
+                            )
+                        }
+                    }
+                },
             )
         },
         bottomBar = {
-            state.current?.let { song ->
-                MiniPlayer(
-                    song = song,
-                    isPlaying = state.isPlaying,
-                    hasNext = state.hasNext,
-                    onTogglePlayPause = actions.togglePlayPause,
-                    onNext = actions.next,
-                    onOpen = actions.openNowPlaying,
-                    modifier = Modifier.navigationBarsPadding(),
-                )
+            Column(Modifier.navigationBarsPadding()) {
+                if (timing && synced != null) {
+                    TimingBar(
+                        synced.offsetMs,
+                        onChange = { actions.setOffset(synced.song, it) },
+                        onDone = { timing = false },
+                    )
+                }
+                state.current?.let { song ->
+                    MiniPlayer(
+                        song = song,
+                        isPlaying = state.isPlaying,
+                        hasNext = state.hasNext,
+                        onTogglePlayPause = actions.togglePlayPause,
+                        onNext = actions.next,
+                        onOpen = actions.openNowPlaying,
+                    )
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -115,7 +140,13 @@ fun LyricsScreen(
                 CircularProgressIndicator()
             }
             LyricsPage.NothingPlaying -> Message(stringResource(R.string.nothing_playing), space)
-            LyricsPage.Missing -> Message(stringResource(R.string.lyrics_missing), space)
+            is LyricsPage.Missing -> Message(
+                page.problem?.let { stringResource(it.words()) }
+                    ?: stringResource(R.string.lyrics_missing),
+                space,
+                action = stringResource(R.string.lyrics_find_online),
+                onAction = { actions.findOnline(page.song) },
+            )
             LyricsPage.Failed -> Message(
                 stringResource(R.string.lyrics_failed),
                 space,
@@ -123,103 +154,124 @@ fun LyricsScreen(
                 onAction = actions.retry,
             )
             is LyricsPage.Shown -> when (val lyrics = page.lyrics) {
-                is Lyrics.Plain -> Text(
-                    lyrics.text,
-                    modifier = space
-                        .verticalScroll(rememberScrollState())
-                        .padding(24.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
+                is Lyrics.Plain -> PlainLyrics(lyrics.text, style, space)
+                is Lyrics.Synced -> SyncedLyrics(
+                    lines = lyrics.lines,
+                    style = style,
+                    positionMs = { positionMs() + page.offsetMs },
+                    seekTo = { actions.seekTo((it - page.offsetMs).coerceAtLeast(0)) },
+                    modifier = space,
                 )
-                is Lyrics.Synced -> SyncedLyrics(lyrics.lines, positionMs, actions.seekTo, space)
+            }
+        }
+    }
+
+    if (menu && page is LyricsPage.Shown) {
+        OptionsSheet(
+            page = page,
+            style = style,
+            actions = actions,
+            onTiming = { timing = true },
+            onDismiss = { menu = false },
+        )
+    }
+}
+
+/** Moves the words against the music, while both can be watched. */
+@Composable
+private fun TimingBar(offsetMs: Long, onChange: (Long) -> Unit, onDone: () -> Unit) {
+    fun moveBy(step: Long) =
+        onChange((offsetMs + step).coerceIn(-LARGEST_OFFSET_MS, LARGEST_OFFSET_MS))
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                timingLabel(offsetMs),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { moveBy(-TIMING_STEP_MS) }) {
+                    Text(stringResource(R.string.lyrics_later))
+                }
+                TextButton(onClick = { moveBy(TIMING_STEP_MS) }) {
+                    Text(stringResource(R.string.lyrics_sooner))
+                }
+                TextButton(onClick = { onChange(0) }, enabled = offsetMs != 0L) {
+                    Text(stringResource(R.string.lyrics_timing_reset))
+                }
+                TextButton(onClick = onDone) { Text(stringResource(R.string.done)) }
             }
         }
     }
 }
 
-/** Marks the line being sung and keeps it in view. Tapping a line plays from there. */
 @Composable
-private fun SyncedLyrics(
-    lines: List<LyricLine>,
-    positionMs: () -> Long,
-    seekTo: (Long) -> Unit,
-    modifier: Modifier,
+private fun timingLabel(offsetMs: Long): String {
+    if (offsetMs == 0L) return stringResource(R.string.lyrics_timing_none)
+    val seconds = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 2 }
+        .format(abs(offsetMs) / 1_000.0)
+    return stringResource(
+        if (offsetMs > 0) R.string.lyrics_timing_sooner else R.string.lyrics_timing_later,
+        seconds,
+    )
+}
+
+@Composable
+private fun OptionsSheet(
+    page: LyricsPage.Shown,
+    style: LyricsStyle,
+    actions: LyricsActions,
+    onTiming: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val list = rememberLazyListState()
-    val dragged by list.interactionSource.collectIsDraggedAsState()
-    var current by remember(lines) { mutableIntStateOf(lines.lineAt(positionMs())) }
-
-    LaunchedEffect(lines, lifecycleOwner) {
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                current = lines.lineAt(positionMs())
-                delay(200)
+    fun choose(action: () -> Unit) {
+        onDismiss()
+        action()
+    }
+    Sheet(stringResource(R.string.lyrics_options), onDismiss) {
+        Action(R.string.lyrics_find_other) { choose { actions.findOnline(page.song) } }
+        if (page.lyrics is Lyrics.Synced) {
+            Action(R.string.lyrics_timing) { choose(onTiming) }
+        }
+        if (page.saved) {
+            Action(R.string.lyrics_remove) { choose { actions.removeSaved(page.song) } }
+        }
+        Text(
+            stringResource(R.string.lyrics_style),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        )
+        LyricsStyle.entries.forEach { offered ->
+            Option(stringResource(offered.label()), chosen = offered == style) {
+                choose { actions.setStyle(offered) }
             }
         }
     }
+}
 
-    BoxWithConstraints(modifier) {
-        // The line being sung sits a third of the way down.
-        val above = with(LocalDensity.current) { (maxHeight / 3).roundToPx() }
-        // A list moved by hand is left where it was put for a while.
-        var byHand by remember { mutableStateOf(false) }
-        LaunchedEffect(dragged) {
-            if (dragged) {
-                byHand = true
-            } else if (byHand) {
-                delay(LEFT_ALONE_MS)
-                byHand = false
-            }
-        }
+@Composable
+private fun Action(label: Int, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(label)) },
+        modifier = Modifier.clickable(onClick = onClick),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
+}
 
-        // Jump to the line on opening; glide after that.
-        var opened by remember(lines) { mutableStateOf(false) }
-        LaunchedEffect(current, byHand, above) {
-            if (byHand) return@LaunchedEffect
-            val index = current.coerceAtLeast(0)
-            // The system's "remove animations" setting.
-            val still = Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f,
-            ) == 0f
-            if (still || !opened) {
-                list.scrollToItem(index, -above)
-                opened = true
-            } else {
-                list.animateScrollToItem(index, -above)
-            }
-        }
+private fun LyricsStyle.label() = when (this) {
+    LyricsStyle.List -> R.string.lyrics_style_list
+    LyricsStyle.Large -> R.string.lyrics_style_large
+    LyricsStyle.Focus -> R.string.lyrics_style_focus
+}
 
-        LazyColumn(
-            state = list,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            itemsIndexed(lines) { index, line ->
-                val sung = index == current
-                Text(
-                    line.text.ifEmpty { "♪" },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClickLabel = stringResource(R.string.lyrics_play_from_here)) {
-                            seekTo(line.timeMs)
-                        }
-                        .semantics { selected = sung }
-                        .padding(horizontal = 24.dp, vertical = 12.dp),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = if (sung) FontWeight.Bold else FontWeight.Normal,
-                    color = if (sung) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-    }
+internal fun OnlineProblem.words() = when (this) {
+    OnlineProblem.Network -> R.string.lyrics_problem_network
+    OnlineProblem.Busy -> R.string.lyrics_problem_busy
+    OnlineProblem.Server -> R.string.lyrics_problem_server
 }

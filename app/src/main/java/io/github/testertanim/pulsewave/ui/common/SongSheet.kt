@@ -93,7 +93,8 @@ fun SongSheet(
                 ) {
                     choose { actions.setFavourite(song.id, !favourite) }
                 }
-                if (target.playable) {
+                // Only files on this phone can be changed.
+                if (target.playable && song.id.source == "local") {
                     Choice(R.drawable.ic_edit, R.string.tags_edit) {
                         choose { actions.editTags(song.id) }
                     }

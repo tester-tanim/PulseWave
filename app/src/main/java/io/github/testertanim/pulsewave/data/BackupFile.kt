@@ -64,6 +64,10 @@ data class SavedSettings(
     val wallpaperColours: Boolean = true,
     val checkForUpdates: Boolean = false,
     val hiddenFolders: List<String> = emptyList(),
+    val onlineLyrics: Boolean = false,
+    val lyricsStyle: String? = null,
+    val skin: String? = null,
+    val coverColours: Boolean = false,
     val songSort: SavedSort? = null,
     val albumSort: SavedSort? = null,
     val artistSort: SavedSort? = null,
@@ -91,6 +95,14 @@ data class SavedSettings(
 
     fun themeChoice() = ThemeChoice.entries.find { it.name == theme } ?: ThemeChoice.System
 
+    fun nowPlayingLook() = NowPlayingLook(
+        Skin.entries.find { it.name == skin } ?: Skin.Cover,
+        coverColours,
+    )
+
+    fun lyricsStyleChoice() =
+        LyricsStyle.entries.find { it.name == lyricsStyle } ?: LyricsStyle.List
+
     private inline fun <reified T : Enum<T>> SavedSort?.read(default: T): Sorting<T> {
         val by = this?.let { saved -> enumValues<T>().find { it.name == saved.by } }
         return if (by == null) Sorting(default) else Sorting(by, reversed)
@@ -101,6 +113,9 @@ data class SavedSettings(
             appearance: Appearance,
             checkForUpdates: Boolean,
             hiddenFolders: Set<String>,
+            onlineLyrics: Boolean,
+            lyricsStyle: LyricsStyle,
+            look: NowPlayingLook,
             sorting: LibrarySorting,
             sound: Sound,
         ) = SavedSettings(
@@ -108,6 +123,10 @@ data class SavedSettings(
             wallpaperColours = appearance.wallpaperColours,
             checkForUpdates = checkForUpdates,
             hiddenFolders = hiddenFolders.sorted(),
+            onlineLyrics = onlineLyrics,
+            lyricsStyle = lyricsStyle.name,
+            skin = look.skin.name,
+            coverColours = look.coverColours,
             songSort = sorting.songs.saved(),
             albumSort = sorting.albums.saved(),
             artistSort = sorting.artists.saved(),

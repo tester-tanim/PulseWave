@@ -1,5 +1,6 @@
 package io.github.testertanim.pulsewave.ui
 
+import android.util.Log
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarDuration
@@ -16,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -58,8 +60,11 @@ import io.github.testertanim.pulsewave.ui.library.LibraryViewModel
 import io.github.testertanim.pulsewave.ui.library.rememberMusicAccess
 import io.github.testertanim.pulsewave.ui.lyrics.LyricsActions
 import io.github.testertanim.pulsewave.ui.lyrics.LyricsScreen
+import io.github.testertanim.pulsewave.ui.lyrics.LyricsSearchScreen
+import io.github.testertanim.pulsewave.ui.lyrics.LyricsSearchViewModel
 import io.github.testertanim.pulsewave.ui.lyrics.LyricsViewModel
 import io.github.testertanim.pulsewave.ui.player.NowPlayingActions
+import io.github.testertanim.pulsewave.ui.player.NowPlayingLookViewModel
 import io.github.testertanim.pulsewave.ui.player.NowPlayingScreen
 import io.github.testertanim.pulsewave.ui.playlist.PlaylistActions
 import io.github.testertanim.pulsewave.ui.playlist.PlaylistScreen
@@ -69,6 +74,10 @@ import io.github.testertanim.pulsewave.ui.queue.QueueScreen
 import io.github.testertanim.pulsewave.ui.search.SearchActions
 import io.github.testertanim.pulsewave.ui.search.SearchScreen
 import io.github.testertanim.pulsewave.ui.search.SearchViewModel
+import io.github.testertanim.pulsewave.ui.services.JellyfinScreen
+import io.github.testertanim.pulsewave.ui.services.JellyfinViewModel
+import io.github.testertanim.pulsewave.ui.services.LastFmScreen
+import io.github.testertanim.pulsewave.ui.services.LastFmViewModel
 import io.github.testertanim.pulsewave.ui.settings.BackupScreen
 import io.github.testertanim.pulsewave.ui.settings.BackupViewModel
 import io.github.testertanim.pulsewave.ui.settings.BatteryScreen
@@ -263,6 +272,12 @@ fun PulseWaveNavigation(player: PlayerController) {
                 }
             }
             composable(Routes.NOW_PLAYING) {
+                val looks: NowPlayingLookViewModel = hiltViewModel()
+                val look by looks.look.collectAsStateWithLifecycle()
+                val failed = stringResource(R.string.message_save_failed)
+                LaunchedEffect(looks) {
+                    looks.saveFailed.collect { snackbar.showSnackbar(failed) }
+                }
                 NowPlayingScreen(
                     player,
                     snackbar,
@@ -274,13 +289,21 @@ fun PulseWaveNavigation(player: PlayerController) {
                         addToPlaylist = { picking = listOf(it) },
                         openLyrics = { open(Routes.LYRICS) },
                     ),
+                    look = look ?: return@composable,
+                    onChangeLook = looks::set,
                 )
             }
             composable(Routes.LYRICS) {
                 val lyrics: LyricsViewModel = hiltViewModel()
                 val page by lyrics.page.collectAsStateWithLifecycle()
+                val style by lyrics.style.collectAsStateWithLifecycle()
+                val failed = stringResource(R.string.message_save_failed)
+                LaunchedEffect(lyrics) {
+                    lyrics.saveFailed.collect { snackbar.showSnackbar(failed) }
+                }
                 LyricsScreen(
                     page = page,
+                    style = style,
                     state = playerState,
                     positionMs = { player.positionMs },
                     snackbar = snackbar,
@@ -291,7 +314,31 @@ fun PulseWaveNavigation(player: PlayerController) {
                         togglePlayPause = player::togglePlayPause,
                         next = player::next,
                         openNowPlaying = back,
+                        findOnline = { open(Routes.lyricsSearch(it)) },
+                        setStyle = lyrics::setStyle,
+                        setOffset = lyrics::setOffset,
+                        removeSaved = lyrics::removeSaved,
                     ),
+                )
+            }
+            composable(Routes.LYRICS_SEARCH) {
+                val search: LyricsSearchViewModel = hiltViewModel()
+                val query by search.query.collectAsStateWithLifecycle()
+                val stage by search.stage.collectAsStateWithLifecycle()
+                val failed = stringResource(R.string.message_save_failed)
+                LaunchedEffect(search) {
+                    search.chosen.collect { saved ->
+                        if (saved) back() else snackbar.showSnackbar(failed)
+                    }
+                }
+                LyricsSearchScreen(
+                    query = query,
+                    stage = stage,
+                    snackbar = snackbar,
+                    onEdit = search::edit,
+                    onSearch = search::search,
+                    onChoose = search::choose,
+                    onBack = back,
                 )
             }
             composable(Routes.QUEUE) {
@@ -317,6 +364,8 @@ fun PulseWaveNavigation(player: PlayerController) {
                 val settings: SettingsViewModel = hiltViewModel()
                 val appearance by settings.appearance.collectAsStateWithLifecycle()
                 val checkForUpdates by settings.checkForUpdates.collectAsStateWithLifecycle()
+                val onlineLyrics by settings.onlineLyrics.collectAsStateWithLifecycle()
+                val androidAuto by settings.androidAuto.collectAsStateWithLifecycle()
                 val failed = stringResource(R.string.message_save_failed)
                 LaunchedEffect(settings) {
                     settings.saveFailed.collect { snackbar.showSnackbar(failed) }
@@ -324,12 +373,18 @@ fun PulseWaveNavigation(player: PlayerController) {
                 SettingsScreen(
                     appearance = appearance,
                     checkForUpdates = checkForUpdates,
+                    onlineLyrics = onlineLyrics,
+                    androidAuto = androidAuto,
                     snackbar = snackbar,
                     actions = SettingsActions(
                         back = back,
                         setTheme = settings::setTheme,
                         setWallpaperColours = settings::setWallpaperColours,
                         setCheckForUpdates = settings::setCheckForUpdates,
+                        setOnlineLyrics = settings::setOnlineLyrics,
+                        setAndroidAuto = settings::setAndroidAuto,
+                        openJellyfin = { open(Routes.JELLYFIN) },
+                        openLastFm = { open(Routes.LASTFM) }.takeIf { settings.offersLastFm },
                         openFolders = openFolders,
                         openSound = { open(Routes.SOUND) },
                         openBackup = { open(Routes.BACKUP) },
@@ -338,6 +393,44 @@ fun PulseWaveNavigation(player: PlayerController) {
                         openCrashes = { open(Routes.CRASHES) },
                         openAbout = { open(Routes.ABOUT) },
                     ),
+                )
+            }
+            composable(Routes.JELLYFIN) {
+                val jellyfin: JellyfinViewModel = hiltViewModel()
+                val page by jellyfin.page.collectAsStateWithLifecycle()
+                JellyfinScreen(
+                    page = page,
+                    onSignIn = jellyfin::signIn,
+                    onSignOut = jellyfin::signOut,
+                    onUpdate = jellyfin::update,
+                    onBack = back,
+                )
+            }
+            composable(Routes.LASTFM) {
+                val lastFm: LastFmViewModel = hiltViewModel()
+                val status by lastFm.status.collectAsStateWithLifecycle()
+                val browser = LocalUriHandler.current
+                val failed = stringResource(R.string.message_save_failed)
+                val noBrowser = stringResource(R.string.lastfm_no_browser)
+                LaunchedEffect(lastFm) {
+                    lastFm.saveFailed.collect { snackbar.showSnackbar(failed) }
+                }
+                LaunchedEffect(lastFm) {
+                    lastFm.open.collect { page ->
+                        try {
+                            browser.openUri(page)
+                        } catch (error: IllegalArgumentException) {
+                            Log.w("PulseWave", "No browser to sign in with", error)
+                            snackbar.showSnackbar(noBrowser)
+                        }
+                    }
+                }
+                LastFmScreen(
+                    status = status,
+                    snackbar = snackbar,
+                    onConnect = lastFm::connect,
+                    onDisconnect = lastFm::disconnect,
+                    onBack = back,
                 )
             }
             composable(Routes.SOUND) {

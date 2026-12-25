@@ -8,7 +8,10 @@ import io.github.testertanim.pulsewave.core.model.Sound
 import io.github.testertanim.pulsewave.data.Appearance
 import io.github.testertanim.pulsewave.data.BackupFile
 import io.github.testertanim.pulsewave.data.BackupTooNew
+import io.github.testertanim.pulsewave.data.LyricsStyle
 import io.github.testertanim.pulsewave.data.NotABackup
+import io.github.testertanim.pulsewave.data.NowPlayingLook
+import io.github.testertanim.pulsewave.data.Skin
 import io.github.testertanim.pulsewave.data.SavedFavourite
 import io.github.testertanim.pulsewave.data.SavedPlay
 import io.github.testertanim.pulsewave.data.SavedPlaylist
@@ -38,6 +41,9 @@ class BackupFileTest {
             Appearance(ThemeChoice.Dark, wallpaperColours = false),
             checkForUpdates = true,
             hiddenFolders = setOf("/music/রেকর্ড"),
+            onlineLyrics = true,
+            lyricsStyle = LyricsStyle.Focus,
+            look = NowPlayingLook(Skin.Vinyl, coverColours = true),
             sorting = sorting,
             sound = sound,
         )
@@ -54,6 +60,8 @@ class BackupFileTest {
         assertEquals(backup.copy(app = read.app, format = read.format), read)
         assertEquals(sorting, read.settings!!.sorting())
         assertEquals(sound, read.settings!!.sound())
+        assertEquals(LyricsStyle.Focus, read.settings!!.lyricsStyleChoice())
+        assertEquals(NowPlayingLook(Skin.Vinyl, true), read.settings!!.nowPlayingLook())
         assertEquals(ThemeChoice.Dark, read.settings!!.themeChoice())
     }
 

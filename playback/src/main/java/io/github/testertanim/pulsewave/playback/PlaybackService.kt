@@ -12,16 +12,24 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ShuffleOrder
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.LibraryParams
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
+import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.testertanim.pulsewave.core.model.ListenTracker
 import io.github.testertanim.pulsewave.core.model.PlayHistory
@@ -37,7 +45,7 @@ import kotlinx.coroutines.launch
 
 /** Owns the player and the queue, so music continues with the screen off or the app closed. */
 @AndroidEntryPoint
-class PlaybackService : MediaSessionService() {
+class PlaybackService : MediaLibraryService() {
 
     @Inject
     lateinit var history: PlayHistory
@@ -51,8 +59,14 @@ class PlaybackService : MediaSessionService() {
     @Inject
     lateinit var display: NowPlayingDisplay
 
+    @Inject
+    lateinit var streams: StreamAddresses
+
+    @Inject
+    lateinit var tree: MediaTree
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var session: MediaSession? = null
+    private var session: MediaLibrarySession? = null
     private var recorder: RecordPlays? = null
     private var keeper: KeepQueue? = null
     private var shuffler: ShuffleQueue? = null
@@ -81,7 +95,8 @@ class PlaybackService : MediaSessionService() {
         shuffler = shuffle
         decks.addListener(shuffle)
 
-        val builder = MediaSession.Builder(this, decks.player).setCallback(Callback())
+        val builder = MediaLibrarySession.Builder(this, decks.player, Callback())
+            .setBitmapLoader(CoverLoader(this))
         openAppIntent()?.let(builder::setSessionActivity)
         val newSession = builder.build()
         session = newSession
@@ -130,17 +145,25 @@ class PlaybackService : MediaSessionService() {
         )
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
     @OptIn(UnstableApi::class)
     private fun buildPlayer(processor: SoundProcessor): ExoPlayer =
         ExoPlayer.Builder(this, SoundRenderersFactory(this, processor))
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(this).setDataSourceFactory(
+                    ResolvingDataSource.Factory(
+                        DefaultDataSource.Factory(this),
+                        FindStream(streams),
+                    ),
+                ),
+            )
             // Pause for calls and other players, duck for short sounds.
             .setAudioAttributes(MUSIC, true)
             // Pause when headphones are unplugged or Bluetooth drops.
             .setHandleAudioBecomingNoisy(true)
-            // Keep the CPU awake while playing with the screen off.
-            .setWakeMode(C.WAKE_MODE_LOCAL)
+            // Keep the CPU and Wi-Fi awake while playing with the screen off.
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
             // The queue plays from top to bottom; shuffling rearranges the queue instead.
             .apply { setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(0)) }
@@ -216,7 +239,8 @@ class PlaybackService : MediaSessionService() {
         return PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private inner class Callback : MediaSession.Callback {
+    @OptIn(UnstableApi::class)
+    private inner class Callback : MediaLibrarySession.Callback {
         @OptIn(UnstableApi::class)
         override fun onConnect(
             session: MediaSession,
@@ -274,6 +298,142 @@ class PlaybackService : MediaSessionService() {
             }
             // Our controller sends each item complete, address included.
             return Futures.immediateFuture(mediaItems)
+        }
+
+        /** A car sends only the name of what was chosen, or the words that were said. */
+        @OptIn(UnstableApi::class)
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            if (controller.packageName == packageName) {
+                return super.onSetMediaItems(
+                    mediaSession, controller, mediaItems, startIndex, startPositionMs,
+                )
+            }
+            val asked = mediaItems.singleOrNull()
+            if (asked == null || !mayBrowse(controller)) {
+                return Futures.immediateFailedFuture(UnsupportedOperationException())
+            }
+            return answer {
+                val words = asked.requestMetadata.searchQuery
+                val choice = when {
+                    !tree.isOn() -> null
+                    words != null -> tree.choiceFor(words)
+                    else -> tree.choice(asked.mediaId)
+                }
+                    ?: throw UnsupportedOperationException("Nothing to play for ${asked.mediaId}")
+                MediaSession.MediaItemsWithStartPosition(
+                    choice.songs.map { it.toMediaItem() },
+                    choice.start,
+                    C.TIME_UNSET,
+                )
+            }
+        }
+
+        override fun onGetLibraryRoot(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<MediaItem>> =
+            browse(browser) { LibraryResult.ofItem(tree.root().toMediaItem(), params) }
+
+        override fun onGetItem(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            mediaId: String,
+        ): ListenableFuture<LibraryResult<MediaItem>> = browse(browser) {
+            tree.item(mediaId)?.let { LibraryResult.ofItem(it.toMediaItem(), null) }
+                ?: LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+        }
+
+        override fun onGetChildren(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            parentId: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = browse(browser) {
+            tree.children(parentId)
+                ?.let { LibraryResult.ofItemList(it.page(page, pageSize), params) }
+                ?: LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+        }
+
+        override fun onSearch(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<Void>> = browse(browser) {
+            session.notifySearchResultChanged(browser, query, tree.search(query).size, params)
+            LibraryResult.ofVoid()
+        }
+
+        override fun onGetSearchResult(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = browse(browser) {
+            LibraryResult.ofItemList(tree.search(query).page(page, pageSize), params)
+        }
+
+        /** The library is shown to cars and to the system, not to any app that asks. */
+        @OptIn(UnstableApi::class)
+        private fun mayBrowse(browser: MediaSession.ControllerInfo): Boolean {
+            val session = session ?: return false
+            return browser.packageName == packageName || browser.isTrusted ||
+                session.isAutoCompanionController(browser) || session.isAutomotiveController(browser)
+        }
+
+        private fun <T : Any> browse(
+            browser: MediaSession.ControllerInfo,
+            find: suspend () -> LibraryResult<T>,
+        ): ListenableFuture<LibraryResult<T>> {
+            if (!mayBrowse(browser)) {
+                return Futures.immediateFuture(
+                    LibraryResult.ofError(SessionError.ERROR_PERMISSION_DENIED),
+                )
+            }
+            return answer {
+                try {
+                    if (tree.isOn()) find() else LibraryResult.ofError(SessionError.ERROR_NOT_SUPPORTED)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    Log.e("PulseWave", "Could not read the library for the car", error)
+                    LibraryResult.ofError(SessionError.ERROR_IO)
+                }
+            }
+        }
+
+        private fun <T : Any> answer(find: suspend () -> T): ListenableFuture<T> {
+            val future = SettableFuture.create<T>()
+            scope.launch {
+                try {
+                    future.set(find())
+                } catch (error: CancellationException) {
+                    future.cancel(false)
+                    throw error
+                } catch (error: Exception) {
+                    Log.w("PulseWave", "Could not answer another app", error)
+                    future.setException(error)
+                }
+            }
+            return future
+        }
+
+        private fun List<TreeItem>.page(page: Int, size: Int): List<MediaItem> {
+            val from = page.toLong() * size
+            if (from >= this.size) return emptyList()
+            return subList(from.toInt(), minOf(from + size, this.size.toLong()).toInt())
+                .map { it.toMediaItem() }
         }
     }
 }

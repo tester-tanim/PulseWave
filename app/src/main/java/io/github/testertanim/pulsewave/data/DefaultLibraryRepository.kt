@@ -22,6 +22,7 @@ class DefaultLibraryRepository @Inject constructor(
     private val scanner: LibraryScanner,
     private val source: MusicSource,
     private val settings: LibrarySettings,
+    private val jellyfin: JellyfinRepository,
 ) : LibraryRepository {
 
     override val songs: Flow<List<Song>> =
@@ -46,6 +47,8 @@ class DefaultLibraryRepository @Inject constructor(
     override val sorting: Flow<LibrarySorting> = settings.sorting
 
     override suspend fun scan(): Int {
+        // By itself, so that a slow or broken server is never in the way.
+        jellyfin.updateIfDue()
         val summary = scanner.scan(source)
         Log.i("PulseWave", "Scan: $summary")
         return summary.found

@@ -38,6 +38,11 @@ data class SettingsActions(
     val setTheme: (ThemeChoice) -> Unit,
     val setWallpaperColours: (Boolean) -> Unit,
     val setCheckForUpdates: (Boolean) -> Unit,
+    val setOnlineLyrics: (Boolean) -> Unit,
+    val setAndroidAuto: (Boolean) -> Unit,
+    val openJellyfin: () -> Unit,
+    /** Null when this build does not offer it. */
+    val openLastFm: (() -> Unit)?,
     val openFolders: () -> Unit,
     val openSound: () -> Unit,
     val openBackup: () -> Unit,
@@ -51,6 +56,8 @@ data class SettingsActions(
 fun SettingsScreen(
     appearance: Appearance,
     checkForUpdates: Boolean,
+    onlineLyrics: Boolean,
+    androidAuto: Boolean,
     snackbar: SnackbarHostState,
     actions: SettingsActions,
 ) {
@@ -76,8 +83,30 @@ fun SettingsScreen(
             Heading(R.string.settings_music)
             Entry(R.string.folders_title, stringResource(R.string.folders_detail), actions.openFolders)
             Entry(R.string.sound_title, stringResource(R.string.sound_detail), actions.openSound)
+            Choice(
+                R.string.lyrics_online,
+                stringResource(R.string.lyrics_online_detail),
+                onlineLyrics,
+                actions.setOnlineLyrics,
+            )
             Entry(R.string.battery_title, stringResource(R.string.battery_detail), actions.openBattery)
             Entry(R.string.backup_title, stringResource(R.string.backup_detail), actions.openBackup)
+
+            Heading(R.string.settings_services)
+            Entry(
+                R.string.jellyfin,
+                stringResource(R.string.jellyfin_detail),
+                actions.openJellyfin,
+            )
+            actions.openLastFm?.let {
+                Entry(R.string.lastfm, stringResource(R.string.lastfm_detail), it)
+            }
+            Choice(
+                R.string.android_auto,
+                stringResource(R.string.android_auto_detail),
+                androidAuto,
+                actions.setAndroidAuto,
+            )
 
             Heading(R.string.settings_updates)
             Entry(R.string.update_check, null, actions.openUpdate)

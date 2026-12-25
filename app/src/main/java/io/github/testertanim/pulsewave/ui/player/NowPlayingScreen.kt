@@ -53,6 +53,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import io.github.testertanim.pulsewave.R
 import io.github.testertanim.pulsewave.core.model.RepeatMode
 import io.github.testertanim.pulsewave.core.model.SongId
+import io.github.testertanim.pulsewave.data.NowPlayingLook
+import io.github.testertanim.pulsewave.data.Skin
 import io.github.testertanim.pulsewave.playback.CurrentSong
 import io.github.testertanim.pulsewave.playback.PlayerController
 import io.github.testertanim.pulsewave.playback.PlayerState
@@ -67,15 +69,37 @@ data class NowPlayingActions(
     val openLyrics: () -> Unit,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NowPlayingScreen(
     player: PlayerController,
     snackbar: SnackbarHostState,
     favourites: Set<SongId>,
     actions: NowPlayingActions,
+    look: NowPlayingLook = NowPlayingLook(),
+    onChangeLook: (NowPlayingLook) -> Unit = {},
 ) {
     val state by player.state.collectAsStateWithLifecycle()
+    var choosingLook by rememberSaveable { mutableStateOf(false) }
+    CoverColours(state.current?.coverUri, on = look.coverColours) {
+        NowPlayingPage(
+            player, state, snackbar, favourites, actions, look.skin,
+            onChooseLook = { choosingLook = true },
+        )
+        if (choosingLook) LookSheet(look, onChangeLook) { choosingLook = false }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NowPlayingPage(
+    player: PlayerController,
+    state: PlayerState,
+    snackbar: SnackbarHostState,
+    favourites: Set<SongId>,
+    actions: NowPlayingActions,
+    skin: Skin,
+    onChooseLook: () -> Unit,
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -85,6 +109,14 @@ fun NowPlayingScreen(
                         Icon(
                             painterResource(R.drawable.ic_back),
                             contentDescription = stringResource(R.string.back),
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onChooseLook) {
+                        Icon(
+                            painterResource(R.drawable.ic_skin),
+                            contentDescription = stringResource(R.string.skin_title),
                         )
                     }
                 },
@@ -112,8 +144,12 @@ fun NowPlayingScreen(
                     horizontalArrangement = Arrangement.spacedBy(32.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    CoverArt(
-                        song.coverUri,
+                    SkinArt(
+                        skin,
+                        song,
+                        state.isPlaying,
+                        state.durationMs,
+                        positionMs = { player.positionMs },
                         Modifier
                             .weight(1f, fill = false)
                             .padding(vertical = 16.dp)
@@ -137,8 +173,12 @@ fun NowPlayingScreen(
                         .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    CoverArt(
-                        song.coverUri,
+                    SkinArt(
+                        skin,
+                        song,
+                        state.isPlaying,
+                        state.durationMs,
+                        positionMs = { player.positionMs },
                         Modifier
                             .fillMaxWidth()
                             .aspectRatio(1f),

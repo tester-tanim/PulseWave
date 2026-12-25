@@ -9,10 +9,15 @@ import io.github.testertanim.pulsewave.core.model.LibrarySorting
 import io.github.testertanim.pulsewave.core.model.RepeatMode
 import io.github.testertanim.pulsewave.core.model.Song
 import io.github.testertanim.pulsewave.data.AlbumContents
+import io.github.testertanim.pulsewave.data.AppSettings
+import io.github.testertanim.pulsewave.data.Appearance
 import io.github.testertanim.pulsewave.data.ArtistContents
 import io.github.testertanim.pulsewave.data.BrowseRepository
 import io.github.testertanim.pulsewave.data.LibraryRepository
+import io.github.testertanim.pulsewave.data.LyricsStyle
 import io.github.testertanim.pulsewave.data.MusicFolder
+import io.github.testertanim.pulsewave.data.NowPlayingLook
+import io.github.testertanim.pulsewave.data.ThemeChoice
 import io.github.testertanim.pulsewave.playback.PlaybackProblem
 import io.github.testertanim.pulsewave.playback.PlayerController
 import io.github.testertanim.pulsewave.playback.PlayerState
@@ -78,6 +83,36 @@ class FakePlayer : PlayerController {
     override fun setRepeat(mode: RepeatMode) = Unit
     override fun setSpeed(speed: Float) = Unit
     override fun setSleep(request: SleepRequest?) = Unit
+}
+
+class FakeSettings(automatic: Boolean = false, var last: Long = 0) : AppSettings {
+    override val appearance = MutableStateFlow(Appearance())
+    override val checkForUpdates = MutableStateFlow(automatic)
+    override val onlineLyrics = MutableStateFlow(false)
+    override val lyricsStyle = MutableStateFlow(LyricsStyle.List)
+    override val nowPlayingLook = MutableStateFlow(NowPlayingLook())
+    override val androidAuto = MutableStateFlow(true)
+    override suspend fun setNowPlayingLook(look: NowPlayingLook) {
+        nowPlayingLook.value = look
+    }
+    override suspend fun setAndroidAuto(on: Boolean) {
+        androidAuto.value = on
+    }
+    override suspend fun setTheme(theme: ThemeChoice) = Unit
+    override suspend fun setWallpaperColours(on: Boolean) = Unit
+    override suspend fun setCheckForUpdates(on: Boolean) {
+        checkForUpdates.value = on
+    }
+    override suspend fun setOnlineLyrics(on: Boolean) {
+        onlineLyrics.value = on
+    }
+    override suspend fun setLyricsStyle(style: LyricsStyle) {
+        lyricsStyle.value = style
+    }
+    override suspend fun lastUpdateCheckMs() = last
+    override suspend fun setLastUpdateCheckMs(time: Long) {
+        last = time
+    }
 }
 
 /**
