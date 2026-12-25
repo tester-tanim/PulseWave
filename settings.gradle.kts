@@ -18,5 +18,6 @@ rootProject.name = "PulseWave"
 
 include(":app")
 include(":core:model")
+include(":core:database")
 include(":playback")
 include(":source:local")

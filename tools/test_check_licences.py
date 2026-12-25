@@ -1,6 +1,6 @@
 import unittest
 
-from check_licences import classify, problem_with
+from check_licences import classify, missing_notice, noticed_libraries, problem_with
 
 
 class ClassifyTest(unittest.TestCase):
@@ -34,6 +34,17 @@ class ProblemTest(unittest.TestCase):
         self.assertIsNotNone(
             problem_with("com.github.TeamNewPipe:NewPipeExtractor:1", ["Apache-2.0"])
         )
+
+
+class NoticeTest(unittest.TestCase):
+    noticed = noticed_libraries("== a:kept\nCopyright Someone\n")
+
+    def test_bsd_library_needs_a_notice(self):
+        self.assertIsNotNone(missing_notice("a:other:1", ["BSD"], self.noticed))
+        self.assertIsNone(missing_notice("a:kept:1", ["BSD"], self.noticed))
+
+    def test_apache_is_covered_by_its_own_text(self):
+        self.assertIsNone(missing_notice("a:other:1", ["Apache-2.0"], self.noticed))
 
 
 if __name__ == "__main__":

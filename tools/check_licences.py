@@ -6,6 +6,9 @@
 
 Accepted: Apache-2.0, MIT, BSD, MPL. GPL and AGPL are never allowed, LGPL needs
 a decision first, and a licence that cannot be read counts as a failure.
+
+MIT, BSD and MPL libraries also need their copyright notice on the About screen:
+add it to app/src/main/assets/notices.txt under a `== group:artifact` line.
 """
 
 import os
@@ -19,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RESOLVED = ROOT / "app" / "build" / "licences" / "runtime-libraries.txt"
 ASSET = ROOT / "app" / "src" / "main" / "assets" / "libraries.tsv"
+NOTICES = ROOT / "app" / "src" / "main" / "assets" / "notices.txt"
 REPOSITORIES = (
     "https://dl.google.com/dl/android/maven2/",
     "https://repo1.maven.org/maven2/",
@@ -60,6 +64,19 @@ def problem_with(coordinate, licences):
     if rejected:
         return "licence not accepted: " + ", ".join(rejected)
     return None
+
+
+def noticed_libraries(notices):
+    """The `group:artifact` names that have a `== ` section in the notices file."""
+    return {line[3:].strip() for line in notices.splitlines() if line.startswith("== ")}
+
+
+def missing_notice(coordinate, licences, noticed):
+    """Returns why a library lacks its notice, or None when nothing is missing."""
+    library = coordinate.rsplit(":", 1)[0]
+    if set(licences) <= {"Apache-2.0"} or library in noticed:
+        return None
+    return "needs its copyright notice in " + NOTICES.name
 
 
 def fetch_pom(group, artifact, version):
@@ -112,10 +129,11 @@ def resolve_libraries():
 def main(argv):
     write = "--write" in argv
     rows, failures = [], []
+    noticed = noticed_libraries(NOTICES.read_text(encoding="utf-8"))
     for coordinate in resolve_libraries():
         group, artifact, version = coordinate.split(":")
         licences, url = licences_of(group, artifact, version)
-        problem = problem_with(coordinate, licences)
+        problem = problem_with(coordinate, licences) or missing_notice(coordinate, licences, noticed)
         if problem:
             failures.append(f"{coordinate}: {problem}")
         rows.append(f"{coordinate}\t{', '.join(sorted(set(licences)))}\t{url}")

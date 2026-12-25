@@ -5,6 +5,9 @@ interface MusicSource {
     /** The prefix of this source's song IDs. */
     val name: String
 
-    /** Every song the source offers. Throws if the source cannot be read. */
-    suspend fun songs(): List<Song>
+    /** A cheap listing of every file there is now. Throws if the source cannot be read. */
+    suspend fun files(): List<FileStamp>
+
+    /** Reads the given files. Ones that vanished in the meantime are left out. */
+    suspend fun read(sourceIds: List<String>): List<ScannedSong>
 }

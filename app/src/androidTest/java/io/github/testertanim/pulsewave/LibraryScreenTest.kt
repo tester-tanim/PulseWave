@@ -29,12 +29,16 @@ class LibraryScreenTest {
 
     private val events = mutableListOf<String>()
 
-    private fun show(access: Access = Access.Granted, playerState: PlayerState = PlayerState()) {
+    private fun show(
+        access: Access = Access.Granted,
+        playerState: PlayerState = PlayerState(),
+        state: LibraryState = LibraryState.Ready(songs),
+    ) {
         compose.setContent {
             PulseWaveTheme {
                 LibraryScreen(
                     access = access,
-                    state = LibraryState.Ready(songs),
+                    state = state,
                     playerState = playerState,
                     snackbar = SnackbarHostState(),
                     onAllowAccess = { events += "allow" },
@@ -44,6 +48,7 @@ class LibraryScreenTest {
                     onTogglePlayPause = { events += "toggle" },
                     onNext = { events += "next" },
                     onOpenNowPlaying = { events += "open" },
+                    onOpenFolders = { events += "folders" },
                     onOpenAbout = {},
                 )
             }
@@ -74,6 +79,15 @@ class LibraryScreenTest {
         compose.onNodeWithText("Loaded").performClick()
 
         assertEquals(listOf("toggle", "next", "open"), events)
+    }
+
+    @Test
+    fun whenEveryFolderIsOffItOffersToChoose() {
+        show(state = LibraryState.AllHidden)
+
+        compose.onNodeWithText("Choose folders").performClick()
+
+        assertEquals(listOf("folders"), events)
     }
 
     @Test

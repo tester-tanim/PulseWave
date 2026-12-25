@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Test and build
-        run: bash ./gradlew :core:model:test testDebugUnitTest lintDebug :app:assembleDebug
+        run: bash ./gradlew :core:model:test testDebugUnitTest lintDebug :app:assembleDebug assembleDebugAndroidTest
       - name: Check licences
         run: |
           python -m unittest discover -s tools

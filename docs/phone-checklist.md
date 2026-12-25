@@ -2,6 +2,17 @@
 
 Run these on a real phone. An emulator cannot prove them.
 
+## Phase 3
+
+- [ ] Your whole library appears, and the app stays responsive during the first scan.
+- [ ] Artists, titles and covers match the files.
+- [ ] Add, rename and delete a song in a file manager, then reopen: the list follows.
+- [ ] Switch a folder off: its songs disappear. Switch it on: they return.
+- [ ] Remove the SD card, reopen, then put it back: its songs leave and return.
+- [ ] With a very large library, scrolling and starting a song stay quick.
+- [ ] In a car or on a Bluetooth display, the current song shows and the buttons work. A list of
+      upcoming songs is not expected there.
+
 ## Phases 1 and 2
 
 Playback

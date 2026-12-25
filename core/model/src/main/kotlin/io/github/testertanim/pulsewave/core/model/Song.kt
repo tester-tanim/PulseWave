@@ -24,4 +24,6 @@ data class Song(
     val durationMs: Long,
     val uri: String,
     val coverUri: String?,
+    /** The file type, such as `audio/mpeg`, when the source knows it. */
+    val mimeType: String? = null,
 )

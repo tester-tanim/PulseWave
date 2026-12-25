@@ -10,14 +10,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.testertanim.pulsewave.R
 import io.github.testertanim.pulsewave.playback.PlayerController
 import io.github.testertanim.pulsewave.source.local.audioPermission
 
@@ -31,6 +34,7 @@ fun LibraryRoute(
     player: PlayerController,
     snackbar: SnackbarHostState,
     onOpenNowPlaying: () -> Unit,
+    onOpenFolders: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -52,6 +56,11 @@ fun LibraryRoute(
         granted = canReadMusic(context)
         if (granted) viewModel.load()
         onPauseOrDispose {}
+    }
+
+    if ((state as? LibraryState.Ready)?.scanFailed == true) {
+        val message = stringResource(R.string.library_scan_failed)
+        LaunchedEffect(message) { snackbar.showSnackbar(message) }
     }
 
     val access = when {
@@ -79,6 +88,7 @@ fun LibraryRoute(
         onTogglePlayPause = player::togglePlayPause,
         onNext = player::next,
         onOpenNowPlaying = onOpenNowPlaying,
+        onOpenFolders = onOpenFolders,
         onOpenAbout = onOpenAbout,
     )
 }

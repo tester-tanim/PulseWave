@@ -1,20 +1,20 @@
 package io.github.testertanim.pulsewave.data
 
-import io.github.testertanim.pulsewave.core.model.MusicSource
 import io.github.testertanim.pulsewave.core.model.Song
-import java.text.Collator
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.Flow
+
+data class MusicFolder(val path: String, val songCount: Int, val included: Boolean)
 
 /** The only way screens get at songs. */
-class LibraryRepository(private val source: MusicSource) {
+interface LibraryRepository {
+    /** Songs in the folders that are switched on, in title order. */
+    val songs: Flow<List<Song>>
 
-    /** All songs, ordered by title the way the device's language orders text. */
-    suspend fun songs(): List<Song> {
-        val songs = source.songs()
-        return withContext(Dispatchers.Default) {
-            val collator = Collator.getInstance()
-            songs.sortedWith { a, b -> collator.compare(a.title, b.title) }
-        }
-    }
+    /** Every folder that holds music. */
+    val folders: Flow<List<MusicFolder>>
+
+    /** Brings the library up to date and returns how many files there are. */
+    suspend fun scan(): Int
+
+    suspend fun setFolderIncluded(path: String, included: Boolean)
 }

@@ -58,6 +58,7 @@ fun LibraryScreen(
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
     onOpenNowPlaying: () -> Unit,
+    onOpenFolders: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     Scaffold(
@@ -65,6 +66,12 @@ fun LibraryScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
+                    IconButton(onClick = onOpenFolders) {
+                        Icon(
+                            painterResource(R.drawable.ic_folder),
+                            contentDescription = stringResource(R.string.folders_title),
+                        )
+                    }
                     IconButton(onClick = onOpenAbout) {
                         Icon(
                             painterResource(R.drawable.ic_info),
@@ -104,8 +111,13 @@ fun LibraryScreen(
                 action = stringResource(R.string.library_open_settings),
                 onAction = onOpenSettings,
             )
-            state is LibraryState.Loading -> Box(content, contentAlignment = Alignment.Center) {
+            state is LibraryState.Loading -> Column(
+                content,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            ) {
                 CircularProgressIndicator()
+                Text(stringResource(R.string.library_scanning))
             }
             state is LibraryState.Failed -> Message(
                 text = stringResource(R.string.library_failed),
@@ -113,11 +125,17 @@ fun LibraryScreen(
                 action = stringResource(R.string.try_again),
                 onAction = onRetry,
             )
-            state is LibraryState.Ready && state.songs.isEmpty() -> Message(
+            state is LibraryState.Empty -> Message(
                 text = stringResource(R.string.library_empty),
                 modifier = content,
                 action = stringResource(R.string.try_again),
                 onAction = onRetry,
+            )
+            state is LibraryState.AllHidden -> Message(
+                text = stringResource(R.string.library_all_hidden),
+                modifier = content,
+                action = stringResource(R.string.folders_choose),
+                onAction = onOpenFolders,
             )
             state is LibraryState.Ready -> Box(content, contentAlignment = Alignment.TopCenter) {
                 LazyColumn(

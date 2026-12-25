@@ -6,6 +6,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -76,6 +77,26 @@ class PlaybackService : MediaSessionService() {
     }
 
     private inner class Callback : MediaSession.Callback {
+        @OptIn(UnstableApi::class)
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): MediaSession.ConnectionResult {
+            if (!session.isMediaNotificationController(controller)) {
+                return super.onConnect(session, controller)
+            }
+            // This controller decides what Android's own media session sees. Without the
+            // timeline, Media3 does not copy the whole queue to it, which it would do again
+            // at every change and which froze the app with a few thousand songs.
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailablePlayerCommands(
+                    MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
+                        .remove(Player.COMMAND_GET_TIMELINE)
+                        .build(),
+                )
+                .build()
+        }
+
         override fun onAddMediaItems(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -85,12 +106,8 @@ class PlaybackService : MediaSessionService() {
             if (controller.packageName != packageName) {
                 return Futures.immediateFailedFuture(UnsupportedOperationException())
             }
-            // The URI travels as request metadata, the part Media3 always sends.
-            return Futures.immediateFuture(
-                mediaItems.map { item ->
-                    item.buildUpon().setUri(item.requestMetadata.mediaUri).build()
-                },
-            )
+            // Our controller sends each item complete, address included.
+            return Futures.immediateFuture(mediaItems)
         }
     }
 }

@@ -8,7 +8,7 @@ Needs JDK 17 or later and the Android SDK (platform 36). Point `local.properties
 at the SDK with `sdk.dir=...`, or set `ANDROID_HOME`.
 
     ./gradlew :core:model:test testDebugUnitTest lintDebug :app:assembleDebug
-    ./gradlew :app:connectedDebugAndroidTest     # with a phone or emulator
+    ./gradlew connectedDebugAndroidTest          # with a phone or emulator
 
 The APK is written to `app/build/outputs/apk/debug/`.
 
@@ -20,15 +20,23 @@ machine update each other. It must never sign a release.
     python tools/check_licences.py          # fails on a licence that is not accepted
     python tools/check_licences.py --write  # also refreshes the About screen list
 
-Run `--write` after adding or upgrading a library.
+Run `--write` after adding or upgrading a library. One under MIT, BSD or MPL also
+needs its copyright notice in `app/src/main/assets/notices.txt`; the check says so.
 
 ## Layout
 
 | Module | Holds |
 | --- | --- |
 | `app` | Start-up, navigation, theme, screens |
-| `core:model` | Plain Kotlin types and the `MusicSource` interface |
+| `core:model` | Plain Kotlin types, `MusicSource` and the rules for matching a rescan |
+| `core:database` | The Room library and the scanner |
 | `playback` | `PlaybackService` and `PlayerController` |
 | `source:local` | Music on the device, through MediaStore |
+
+CI runs the tests that need no device. Run `connectedDebugAndroidTest` yourself
+before a release.
+
+A change to a database table needs a new version number, a migration and a test
+of it. The exported schemas are in `core/database/schemas/`.
 
 Manual checks are in [docs/phone-checklist.md](docs/phone-checklist.md).

@@ -11,7 +11,23 @@
     <string name="library_open_settings">Open settings</string>
     <string name="library_failed">Your songs couldn\'t be read.</string>
     <string name="library_empty">No music found on this device. Add some songs, then try again.</string>
+    <string name="library_all_hidden">All your music folders are switched off.</string>
+    <string name="library_scan_failed">Couldn\'t check for new music.</string>
+    <string name="library_scanning">Looking for your music…</string>
     <string name="unknown_artist">Unknown artist</string>
+
+    <string name="folders_title">Folders</string>
+    <string name="folders_choose">Choose folders</string>
+    <string name="folders_explanation">Songs in folders that are switched off are hidden. Nothing is deleted.</string>
+    <string name="folders_empty">No folders with music yet.</string>
+    <string name="folders_failed">Your folders couldn\'t be read.</string>
+    <string name="folders_save_failed">Couldn\'t save your folder choice.</string>
+    <string name="folder_internal_storage">Internal storage</string>
+    <string name="folder_sd_card">SD card %1$s</string>
+    <plurals name="song_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
 
     <string name="now_playing">Now playing</string>
     <string name="open_now_playing">Open now playing</string>

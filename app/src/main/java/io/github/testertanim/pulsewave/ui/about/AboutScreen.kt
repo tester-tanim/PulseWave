@@ -37,16 +37,23 @@ import kotlinx.coroutines.withContext
 
 private data class Library(val name: String, val licence: String, val url: String)
 
-private data class AboutContent(val libraries: List<Library>, val apacheLicence: String)
+private data class AboutContent(
+    val libraries: List<Library>,
+    /** Copyright notices that licences other than Apache require. */
+    val notices: String,
+    val apacheLicence: String,
+)
 
-/** Both files are part of the APK, so a read failure means a broken build. */
+/** These files are part of the APK, so a read failure means a broken build. */
 private fun readAbout(context: Context): AboutContent {
     fun read(name: String) = context.assets.open(name).bufferedReader().use { it.readText() }
     val libraries = read("libraries.tsv").lines().filter { it.isNotBlank() }.map { line ->
         val (name, licence, url) = line.split('\t')
         Library(name, licence, url)
     }
-    return AboutContent(libraries, read("apache-2.0.txt"))
+    // The "== name" lines are for the licence check; show the name alone.
+    val notices = read("notices.txt").replace("== ", "")
+    return AboutContent(libraries, notices, read("apache-2.0.txt"))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,6 +125,9 @@ fun AboutScreen(onBack: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+            item {
+                Text(about.notices, style = MaterialTheme.typography.bodySmall)
             }
             item {
                 TextButton(onClick = { showLicence = !showLicence }) {

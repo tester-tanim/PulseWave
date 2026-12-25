@@ -153,9 +153,10 @@ class Media3PlayerController(context: Context) : PlayerController {
 
     private fun Song.toMediaItem(): MediaItem = MediaItem.Builder()
         .setMediaId(id.value)
-        .setRequestMetadata(
-            MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse(uri)).build(),
-        )
+        .setUri(uri)
+        // Without a type the player works one out from each address, which adds up to
+        // seconds when a queue holds thousands of songs.
+        .setMimeType(mimeType)
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title)
