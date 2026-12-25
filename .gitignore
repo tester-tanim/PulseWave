@@ -1,0 +1,14 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+__pycache__/
+
+# Signing keys never go into git. The shared debug keystore is the one exception.
+*.jks
+*.keystore
+!keystore/debug.keystore
+signing.properties

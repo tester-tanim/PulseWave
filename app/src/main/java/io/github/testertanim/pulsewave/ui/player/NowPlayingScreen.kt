@@ -1,0 +1,246 @@
+package io.github.testertanim.pulsewave.ui.player
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import io.github.testertanim.pulsewave.R
+import io.github.testertanim.pulsewave.playback.CurrentSong
+import io.github.testertanim.pulsewave.playback.PlayerController
+import io.github.testertanim.pulsewave.playback.PlayerState
+import kotlinx.coroutines.delay
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NowPlayingScreen(player: PlayerController, snackbar: SnackbarHostState, onBack: () -> Unit) {
+    val state by player.state.collectAsStateWithLifecycle()
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.now_playing)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painterResource(R.drawable.ic_back),
+                            contentDescription = stringResource(R.string.back),
+                        )
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        val song = state.current
+        if (song == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.nothing_playing))
+            }
+            return@Scaffold
+        }
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            // Side by side needs room for the buttons in one half; otherwise stack and scroll.
+            if (maxWidth > maxHeight && maxWidth >= 480.dp) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(32.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CoverArt(
+                        song.coverUri,
+                        Modifier
+                            .weight(1f, fill = false)
+                            .padding(vertical = 16.dp)
+                            .aspectRatio(1f, matchHeightConstraintsFirst = true),
+                    )
+                    Controls(
+                        player,
+                        state,
+                        song,
+                        Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                    )
+                }
+            } else {
+                Column(
+                    Modifier
+                        .widthIn(max = 480.dp)
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    CoverArt(
+                        song.coverUri,
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1f),
+                    )
+                    Controls(player, state, song, Modifier.padding(top = 16.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Controls(
+    player: PlayerController,
+    state: PlayerState,
+    song: CurrentSong,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            song.title,
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            song.artist ?: stringResource(R.string.unknown_artist),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        PulseLine(
+            isPlaying = state.isPlaying,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .height(48.dp),
+        )
+        Progress(player, state.durationMs, song)
+        TransportButtons(player, state)
+    }
+}
+
+@Composable
+private fun Progress(player: PlayerController, durationMs: Long, song: CurrentSong) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var position by remember(song.id) { mutableLongStateOf(player.positionMs) }
+    var dragged by remember(song.id) { mutableStateOf<Float?>(null) }
+
+    LaunchedEffect(song.id, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                position = player.positionMs
+                delay(500)
+            }
+        }
+    }
+
+    val fraction = dragged
+        ?: if (durationMs > 0) (position.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+    val shownPosition = dragged?.let { (it * durationMs).toLong() } ?: position
+    val label = stringResource(R.string.song_position)
+    val spoken = stringResource(
+        R.string.song_position_value,
+        formatDuration(shownPosition),
+        formatDuration(durationMs),
+    )
+
+    Slider(
+        value = fraction,
+        onValueChange = { dragged = it },
+        onValueChangeFinished = {
+            dragged?.let {
+                position = (it * durationMs).toLong()
+                player.seekTo(position)
+            }
+            dragged = null
+        },
+        enabled = durationMs > 0,
+        modifier = Modifier.semantics {
+            contentDescription = label
+            stateDescription = spoken
+        },
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(formatDuration(shownPosition), style = MaterialTheme.typography.labelMedium)
+        Text(formatDuration(durationMs), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+private fun TransportButtons(player: PlayerController, state: PlayerState) {
+    Row(
+        Modifier.padding(vertical = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = player::previous, modifier = Modifier.size(56.dp)) {
+            Icon(
+                painterResource(R.drawable.ic_previous),
+                contentDescription = stringResource(R.string.previous_song),
+                modifier = Modifier.size(32.dp),
+            )
+        }
+        FilledIconButton(onClick = player::togglePlayPause, modifier = Modifier.size(72.dp)) {
+            Icon(
+                painterResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
+                contentDescription = stringResource(
+                    if (state.isPlaying) R.string.pause else R.string.play,
+                ),
+                modifier = Modifier.size(36.dp),
+            )
+        }
+        IconButton(
+            onClick = player::next,
+            enabled = state.hasNext,
+            modifier = Modifier.size(56.dp),
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_next),
+                contentDescription = stringResource(R.string.next_song),
+                modifier = Modifier.size(32.dp),
+            )
+        }
+    }
+}

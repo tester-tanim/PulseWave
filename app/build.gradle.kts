@@ -1,0 +1,106 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedComponentResult
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.compose.compiler)
+}
+
+android {
+    namespace = "io.github.testertanim.pulsewave"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "io.github.testertanim.pulsewave"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.2.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        // Shared on purpose, so debug builds from any machine or CI update each other.
+        getByName("debug") {
+            storeFile = rootProject.file("keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
+    testOptions { unitTests.isReturnDefaultValues = true }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+}
+
+dependencies {
+    implementation(project(":core:model"))
+    implementation(project(":playback"))
+    implementation(project(":source:local"))
+
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.compose.material3)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.coil.compose)
+    implementation(libs.coroutines.android)
+
+    debugImplementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.test.manifest)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.turbine)
+
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+}
+
+// Writes every library that ships inside the app, for tools/check_licences.py.
+tasks.register("listRuntimeLibraries") {
+    val roots = listOf("debugRuntimeClasspath", "releaseRuntimeClasspath").map { name ->
+        configurations.named(name).flatMap { it.incoming.resolutionResult.rootComponent }
+    }
+    val output = layout.buildDirectory.file("licences/runtime-libraries.txt")
+    outputs.upToDateWhen { false }
+    doLast {
+        val seen = mutableSetOf<ResolvedComponentResult>()
+        val libraries = sortedSetOf<String>()
+        fun walk(component: ResolvedComponentResult) {
+            if (!seen.add(component)) return
+            (component.id as? ModuleComponentIdentifier)?.let {
+                libraries += "${it.group}:${it.module}:${it.version}"
+            }
+            component.dependencies.filterIsInstance<ResolvedDependencyResult>()
+                .forEach { walk(it.selected) }
+        }
+        roots.forEach { walk(it.get()) }
+        output.get().asFile.apply {
+            parentFile.mkdirs()
+            writeText(libraries.joinToString("\n", postfix = "\n"))
+        }
+    }
+}
