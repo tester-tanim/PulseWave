@@ -57,6 +57,7 @@ class SearchScreenTest {
                         openArtist = { events += "artist $it" },
                         retry = {},
                         gate = GateActions({}, {}, {}, {}),
+                        more = { events += "menu ${it.title}" },
                     ),
                 )
             }

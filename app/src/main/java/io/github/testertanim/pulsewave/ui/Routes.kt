@@ -13,14 +13,18 @@ internal object Routes {
     const val NOW_PLAYING = "now_playing"
     const val FOLDERS = "folders"
     const val ABOUT = "about"
+    const val QUEUE = "queue"
+    const val PLAYLIST = "playlist/{playlist}"
+    const val FAVOURITES = "favourites"
 
     /** The screens that have the mini player under them. */
-    val browsing = setOf(HOME, LIBRARY, SEARCH, ALBUM, ARTIST, GENRE)
+    val browsing = setOf(HOME, LIBRARY, SEARCH, ALBUM, ARTIST, GENRE, PLAYLIST, FAVOURITES)
 
     // Names come from file tags, so they may hold "/", "?" or "%".
     fun album(id: String) = "album/${Uri.encode(id)}"
     fun artist(id: String) = "artist/${Uri.encode(id)}"
     fun genre(name: String) = "genre/${Uri.encode(name)}"
+    fun playlist(id: Long) = "playlist/$id"
 }
 
 /** The three places the bar at the bottom leads to. */

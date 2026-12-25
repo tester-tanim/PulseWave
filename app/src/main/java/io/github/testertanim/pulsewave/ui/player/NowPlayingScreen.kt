@@ -18,6 +18,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -46,21 +48,36 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.testertanim.pulsewave.R
+import io.github.testertanim.pulsewave.core.model.RepeatMode
+import io.github.testertanim.pulsewave.core.model.SongId
 import io.github.testertanim.pulsewave.playback.CurrentSong
 import io.github.testertanim.pulsewave.playback.PlayerController
 import io.github.testertanim.pulsewave.playback.PlayerState
 import kotlinx.coroutines.delay
 
+/** What Now Playing can do besides controlling playback. */
+data class NowPlayingActions(
+    val back: () -> Unit,
+    val openQueue: () -> Unit,
+    val setFavourite: (SongId, Boolean) -> Unit,
+    val addToPlaylist: (SongId) -> Unit,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NowPlayingScreen(player: PlayerController, snackbar: SnackbarHostState, onBack: () -> Unit) {
+fun NowPlayingScreen(
+    player: PlayerController,
+    snackbar: SnackbarHostState,
+    favourites: Set<SongId>,
+    actions: NowPlayingActions,
+) {
     val state by player.state.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.now_playing)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = actions.back) {
                         Icon(
                             painterResource(R.drawable.ic_back),
                             contentDescription = stringResource(R.string.back),
@@ -102,6 +119,8 @@ fun NowPlayingScreen(player: PlayerController, snackbar: SnackbarHostState, onBa
                         player,
                         state,
                         song,
+                        favourite = song.id in favourites,
+                        actions,
                         Modifier
                             .weight(1f)
                             .verticalScroll(rememberScrollState()),
@@ -120,7 +139,14 @@ fun NowPlayingScreen(player: PlayerController, snackbar: SnackbarHostState, onBa
                             .fillMaxWidth()
                             .aspectRatio(1f),
                     )
-                    Controls(player, state, song, Modifier.padding(top = 16.dp))
+                    Controls(
+                        player,
+                        state,
+                        song,
+                        favourite = song.id in favourites,
+                        actions,
+                        Modifier.padding(top = 16.dp),
+                    )
                 }
             }
         }
@@ -132,6 +158,8 @@ private fun Controls(
     player: PlayerController,
     state: PlayerState,
     song: CurrentSong,
+    favourite: Boolean,
+    actions: NowPlayingActions,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -158,6 +186,7 @@ private fun Controls(
         )
         Progress(player, state.durationMs, song)
         TransportButtons(player, state)
+        SongButtons(song, favourite, actions)
     }
 }
 
@@ -211,11 +240,20 @@ private fun Progress(player: PlayerController, durationMs: Long, song: CurrentSo
 @Composable
 private fun TransportButtons(player: PlayerController, state: PlayerState) {
     Row(
-        Modifier.padding(vertical = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        Modifier
+            .widthIn(max = 400.dp)
+            .fillMaxWidth()
+            .padding(top = 16.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = player::previous, modifier = Modifier.size(56.dp)) {
+        IconToggleButton(checked = state.shuffle, onCheckedChange = player::setShuffle) {
+            Icon(
+                painterResource(R.drawable.ic_shuffle),
+                contentDescription = stringResource(R.string.shuffle),
+            )
+        }
+        IconButton(onClick = player::previous, modifier = Modifier.size(52.dp)) {
             Icon(
                 painterResource(R.drawable.ic_previous),
                 contentDescription = stringResource(R.string.previous_song),
@@ -234,12 +272,71 @@ private fun TransportButtons(player: PlayerController, state: PlayerState) {
         IconButton(
             onClick = player::next,
             enabled = state.hasNext,
-            modifier = Modifier.size(56.dp),
+            modifier = Modifier.size(52.dp),
         ) {
             Icon(
                 painterResource(R.drawable.ic_next),
                 contentDescription = stringResource(R.string.next_song),
                 modifier = Modifier.size(32.dp),
+            )
+        }
+        IconButton(onClick = { player.setRepeat(state.repeat.next()) }) {
+            Icon(
+                painterResource(
+                    if (state.repeat == RepeatMode.One) {
+                        R.drawable.ic_repeat_one
+                    } else {
+                        R.drawable.ic_repeat
+                    },
+                ),
+                contentDescription = stringResource(
+                    when (state.repeat) {
+                        RepeatMode.Off -> R.string.repeat_off
+                        RepeatMode.All -> R.string.repeat_all
+                        RepeatMode.One -> R.string.repeat_one
+                    },
+                ),
+                tint = if (state.repeat == RepeatMode.Off) {
+                    LocalContentColor.current
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+            )
+        }
+    }
+}
+
+/** What can be done with the current song. */
+@Composable
+private fun SongButtons(song: CurrentSong, favourite: Boolean, actions: NowPlayingActions) {
+    Row(
+        Modifier
+            .widthIn(max = 400.dp)
+            .fillMaxWidth()
+            .padding(bottom = 16.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        IconToggleButton(
+            checked = favourite,
+            onCheckedChange = { actions.setFavourite(song.id, it) },
+        ) {
+            Icon(
+                painterResource(
+                    if (favourite) R.drawable.ic_favourite else R.drawable.ic_favourite_off,
+                ),
+                contentDescription = stringResource(R.string.favourite),
+            )
+        }
+        IconButton(onClick = { actions.addToPlaylist(song.id) }) {
+            Icon(
+                painterResource(R.drawable.ic_playlist_add),
+                contentDescription = stringResource(R.string.add_to_playlist),
+            )
+        }
+        IconButton(onClick = actions.openQueue) {
+            Icon(
+                painterResource(R.drawable.ic_queue),
+                contentDescription = stringResource(R.string.queue),
             )
         }
     }

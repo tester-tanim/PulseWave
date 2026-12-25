@@ -4,6 +4,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -11,16 +13,20 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import io.github.testertanim.pulsewave.core.model.RepeatMode
 import io.github.testertanim.pulsewave.core.model.Song
 import io.github.testertanim.pulsewave.core.model.SongId
 import io.github.testertanim.pulsewave.playback.CurrentSong
 import io.github.testertanim.pulsewave.playback.PlaybackProblem
 import io.github.testertanim.pulsewave.playback.PlayerController
 import io.github.testertanim.pulsewave.playback.PlayerState
+import io.github.testertanim.pulsewave.playback.QueueItem
+import io.github.testertanim.pulsewave.ui.player.NowPlayingActions
 import io.github.testertanim.pulsewave.ui.player.NowPlayingScreen
 import io.github.testertanim.pulsewave.ui.theme.PulseWaveTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.update
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -39,6 +45,7 @@ class NowPlayingScreenTest {
                 hasNext = true,
             ),
         )
+        override val queue = MutableStateFlow(emptyList<QueueItem>())
         override val problems = emptyFlow<PlaybackProblem>()
         override val positionMs = 5_000L
         override fun connect() = Unit
@@ -54,6 +61,19 @@ class NowPlayingScreenTest {
             events += "previous"
         }
         override fun seekTo(positionMs: Long) = Unit
+        override fun playNext(songs: List<Song>) = Unit
+        override fun addToQueue(songs: List<Song>) = Unit
+        override fun playFromQueue(key: Long) = Unit
+        override fun moveInQueue(key: Long, toIndex: Int) = Unit
+        override fun removeFromQueue(key: Long) = Unit
+        override fun setShuffle(on: Boolean) {
+            events += "shuffle $on"
+            state.update { it.copy(shuffle = on) }
+        }
+        override fun setRepeat(mode: RepeatMode) {
+            events += "repeat $mode"
+            state.update { it.copy(repeat = mode) }
+        }
     }
 
     private val player = FakePlayer()
@@ -64,17 +84,28 @@ class NowPlayingScreenTest {
                 DeviceConfigurationOverride.ForcedSize(DpSize(width.dp, height.dp)),
             ) {
                 PulseWaveTheme {
-                    NowPlayingScreen(player, SnackbarHostState(), onBack = {})
+                    NowPlayingScreen(
+                        player,
+                        SnackbarHostState(),
+                        favourites = emptySet(),
+                        NowPlayingActions(
+                            back = {},
+                            openQueue = { player.events += "queue" },
+                            setFavourite = { id, on -> player.events += "favourite ${id.value} $on" },
+                            addToPlaylist = { player.events += "add ${it.value}" },
+                        ),
+                    )
                 }
             }
         }
     }
 
+    private fun tap(description: String) =
+        compose.onNodeWithContentDescription(description).performScrollTo().performClick()
+
     private fun useTheControls() {
         compose.onNodeWithText("Loaded").performScrollTo().assertIsDisplayed()
-        listOf("Previous song", "Play", "Next song").forEach {
-            compose.onNodeWithContentDescription(it).performScrollTo().performClick()
-        }
+        listOf("Previous song", "Play", "Next song").forEach { tap(it) }
         assertEquals(listOf("previous", "toggle", "next"), player.events)
     }
 
@@ -94,5 +125,33 @@ class NowPlayingScreenTest {
     fun worksInASmallWideWindow() {
         show(320, 240)
         useTheControls()
+    }
+
+    @Test
+    fun shuffleAndRepeatShowWhatTheyDo() {
+        show(360, 640)
+
+        compose.onNodeWithContentDescription("Shuffle").performScrollTo().assertIsOff()
+        tap("Shuffle")
+        compose.onNodeWithContentDescription("Shuffle").assertIsOn()
+        tap("Repeat is off")
+        tap("Repeat all songs")
+        tap("Repeat this song")
+
+        assertEquals(
+            listOf("shuffle true", "repeat All", "repeat One", "repeat Off"),
+            player.events,
+        )
+    }
+
+    @Test
+    fun theSongCanBeKeptAndTheQueueOpened() {
+        show(360, 640)
+
+        tap("Favourite")
+        tap("Add to playlist")
+        tap("Queue")
+
+        assertEquals(listOf("favourite local:1 true", "add local:1", "queue"), player.events)
     }
 }

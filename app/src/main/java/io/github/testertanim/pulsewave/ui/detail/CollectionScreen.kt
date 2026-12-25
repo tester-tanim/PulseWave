@@ -39,7 +39,9 @@ import io.github.testertanim.pulsewave.core.model.SongId
 import io.github.testertanim.pulsewave.ui.common.AlbumCard
 import io.github.testertanim.pulsewave.ui.common.Content
 import io.github.testertanim.pulsewave.ui.common.Loaded
+import io.github.testertanim.pulsewave.ui.common.MenuTarget
 import io.github.testertanim.pulsewave.ui.common.Message
+import io.github.testertanim.pulsewave.ui.common.MoreButton
 import io.github.testertanim.pulsewave.ui.common.SectionTitle
 import io.github.testertanim.pulsewave.ui.common.SongRow
 import io.github.testertanim.pulsewave.ui.common.albumArtist
@@ -51,6 +53,7 @@ data class CollectionActions(
     val openAlbum: (String) -> Unit,
     val back: () -> Unit,
     val retry: () -> Unit,
+    val more: (MenuTarget) -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,6 +69,13 @@ fun CollectionScreen(
         is CollectionPage.OfGenre -> shown.name
         CollectionPage.Gone, null -> ""
     }
+    // Everything on the page, for its menu.
+    val all = when (val shown = (page as? Content.Ready)?.value) {
+        is CollectionPage.OfAlbum -> shown.contents.songs
+        is CollectionPage.OfArtist -> shown.contents.songs
+        is CollectionPage.OfGenre -> shown.songs
+        CollectionPage.Gone, null -> emptyList()
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -76,6 +86,11 @@ fun CollectionScreen(
                             painterResource(R.drawable.ic_back),
                             contentDescription = stringResource(R.string.back),
                         )
+                    }
+                },
+                actions = {
+                    if (all.isNotEmpty()) {
+                        MoreButton(title) { actions.more(MenuTarget(title, all)) }
                     }
                 },
             )
@@ -89,7 +104,7 @@ fun CollectionScreen(
                 is CollectionPage.OfAlbum -> Songs(content) {
                     val songs = shown.contents.songs
                     item { AlbumHeader(shown.contents.album) { actions.play(songs, 0) } }
-                    songRows(songs, currentSong, actions.play, numbered = true)
+                    songRows(songs, currentSong, actions, numbered = true)
                 }
                 is CollectionPage.OfArtist -> Songs(content) {
                     val songs = shown.contents.songs
@@ -100,11 +115,11 @@ fun CollectionScreen(
                         item { AlbumStrip(albums, actions.openAlbum) }
                     }
                     item { SectionTitle(stringResource(R.string.tab_songs)) }
-                    songRows(songs, currentSong, actions.play)
+                    songRows(songs, currentSong, actions)
                 }
                 is CollectionPage.OfGenre -> Songs(content) {
                     item { CountHeader(shown.songs.size) { actions.play(shown.songs, 0) } }
-                    songRows(shown.songs, currentSong, actions.play)
+                    songRows(shown.songs, currentSong, actions)
                 }
                 CollectionPage.Gone -> Message(stringResource(R.string.collection_gone), content)
             }
@@ -127,15 +142,16 @@ private fun Songs(modifier: Modifier, content: LazyListScope.() -> Unit) {
 private fun LazyListScope.songRows(
     songs: List<Song>,
     currentSong: SongId?,
-    onPlay: (List<Song>, Int) -> Unit,
+    actions: CollectionActions,
     numbered: Boolean = false,
 ) {
     itemsIndexed(songs, key = { _, song -> song.id.value }) { index, song ->
         SongRow(
             song,
             isCurrent = song.id == currentSong,
-            onClick = { onPlay(songs, index) },
+            onClick = { actions.play(songs, index) },
             numbered = numbered,
+            onMore = { actions.more(MenuTarget(song.title, listOf(song))) },
         )
     }
 }

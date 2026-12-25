@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.os.Bundle
 import android.os.Handler
 import android.os.SystemClock
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -11,6 +12,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ShuffleOrder
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -20,7 +22,14 @@ import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.testertanim.pulsewave.core.model.ListenTracker
 import io.github.testertanim.pulsewave.core.model.PlayHistory
+import io.github.testertanim.pulsewave.core.model.QueueStore
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /** Owns the player and the queue, so music continues with the screen off or the app closed. */
 @AndroidEntryPoint
@@ -29,8 +38,14 @@ class PlaybackService : MediaSessionService() {
     @Inject
     lateinit var history: PlayHistory
 
+    @Inject
+    lateinit var queueStore: QueueStore
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var session: MediaSession? = null
     private var recorder: RecordPlays? = null
+    private var keeper: KeepQueue? = null
+    private var shuffler: ShuffleQueue? = null
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -49,6 +64,12 @@ class PlaybackService : MediaSessionService() {
             // Keep the CPU awake while playing with the screen off.
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+        // The queue plays from top to bottom; shuffling rearranges the queue instead.
+        player.setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(0))
+        // First, so that the listeners below see the queue as it ends up.
+        val shuffle = ShuffleQueue(player, Handler(player.applicationLooper))
+        shuffler = shuffle
+        player.addListener(shuffle)
 
         val builder = MediaSession.Builder(this, player).setCallback(Callback())
         openAppIntent()?.let(builder::setSessionActivity)
@@ -70,6 +91,12 @@ class PlaybackService : MediaSessionService() {
             Handler(player.applicationLooper),
         ).also(player::addListener)
 
+        val keep = KeepQueue(player, shuffle, queueStore, Handler(player.applicationLooper))
+        keeper = keep
+        player.addListener(keep)
+        shuffle.onRearranged = keep::queueRearranged
+        scope.launch { keep.start(replaced = restore(player, shuffle)) }
+
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this).build()
                 .apply { setSmallIcon(R.drawable.ic_notification) },
@@ -78,7 +105,41 @@ class PlaybackService : MediaSessionService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
+    /**
+     * Brings back the saved queue, paused where it was. Returns true if something else had
+     * been chosen before it could.
+     */
+    private suspend fun restore(player: Player, shuffle: ShuffleQueue): Boolean {
+        val saved = try {
+            queueStore.load()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Log.e("PulseWave", "Could not read the saved queue", error)
+            return player.mediaItemCount > 0
+        }
+        player.repeatMode = saved.repeat.toPlayer()
+        if (player.mediaItemCount > 0) {
+            player.shuffleModeEnabled = saved.shuffle
+            return true
+        }
+        // Not prepared, so no file is opened and no notification shows until Play.
+        shuffle.restore(
+            saved.songs.map { it.toMediaItem() },
+            saved.originalPositions,
+            saved.shuffle,
+            saved.current,
+            saved.positionMs,
+        )
+        return false
+    }
+
     override fun onDestroy() {
+        scope.cancel()
+        keeper?.finish()
+        keeper = null
+        shuffler?.finish()
+        shuffler = null
         recorder?.finish()
         recorder = null
         session?.run {

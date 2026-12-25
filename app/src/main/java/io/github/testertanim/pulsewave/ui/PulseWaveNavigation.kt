@@ -26,10 +26,18 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.testertanim.pulsewave.R
+import io.github.testertanim.pulsewave.core.model.SongId
 import io.github.testertanim.pulsewave.playback.PlaybackProblem
 import io.github.testertanim.pulsewave.playback.PlayerController
 import io.github.testertanim.pulsewave.ui.about.AboutScreen
+import io.github.testertanim.pulsewave.ui.common.ActionMessage
+import io.github.testertanim.pulsewave.ui.common.ActionsViewModel
 import io.github.testertanim.pulsewave.ui.common.MainActions
+import io.github.testertanim.pulsewave.ui.common.MenuTarget
+import io.github.testertanim.pulsewave.ui.common.NameDialog
+import io.github.testertanim.pulsewave.ui.common.PlaylistPicker
+import io.github.testertanim.pulsewave.ui.common.SongSheet
+import io.github.testertanim.pulsewave.ui.common.SongSheetActions
 import io.github.testertanim.pulsewave.ui.detail.CollectionActions
 import io.github.testertanim.pulsewave.ui.detail.CollectionScreen
 import io.github.testertanim.pulsewave.ui.detail.CollectionViewModel
@@ -44,7 +52,13 @@ import io.github.testertanim.pulsewave.ui.library.LibraryScreen
 import io.github.testertanim.pulsewave.ui.library.LibraryState
 import io.github.testertanim.pulsewave.ui.library.LibraryViewModel
 import io.github.testertanim.pulsewave.ui.library.rememberMusicAccess
+import io.github.testertanim.pulsewave.ui.player.NowPlayingActions
 import io.github.testertanim.pulsewave.ui.player.NowPlayingScreen
+import io.github.testertanim.pulsewave.ui.playlist.PlaylistActions
+import io.github.testertanim.pulsewave.ui.playlist.PlaylistScreen
+import io.github.testertanim.pulsewave.ui.playlist.PlaylistViewModel
+import io.github.testertanim.pulsewave.ui.queue.QueueActions
+import io.github.testertanim.pulsewave.ui.queue.QueueScreen
 import io.github.testertanim.pulsewave.ui.search.SearchActions
 import io.github.testertanim.pulsewave.ui.search.SearchScreen
 import io.github.testertanim.pulsewave.ui.search.SearchViewModel
@@ -61,6 +75,16 @@ fun PulseWaveNavigation(player: PlayerController) {
     val playerState by player.state.collectAsStateWithLifecycle()
     ReportPlaybackProblems(player, snackbar)
     ReportScanFailure(state, snackbar)
+    // Songs can be added to lists from every screen, so their menus live here.
+    val actions: ActionsViewModel = hiltViewModel()
+    val playlists by actions.playlists.collectAsStateWithLifecycle()
+    val favourites by actions.favourites.collectAsStateWithLifecycle()
+    ReportActions(actions, snackbar)
+    var menu by remember { mutableStateOf<MenuTarget?>(null) }
+    // The songs waiting for a playlist to be chosen, or named.
+    var picking by remember { mutableStateOf<List<SongId>?>(null) }
+    var naming by remember { mutableStateOf<List<SongId>?>(null) }
+    val more = { target: MenuTarget -> menu = target }
 
     val entry by navigation.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: Routes.HOME
@@ -75,6 +99,7 @@ fun PulseWaveNavigation(player: PlayerController) {
     val openAlbum = { id: String -> open(Routes.album(id)) }
     val openArtist = { id: String -> open(Routes.artist(id)) }
     val openGenre = { name: String -> open(Routes.genre(name)) }
+    val back: () -> Unit = { navigation.navigateUp() }
 
     val gate = GateActions(
         allowAccess = music.request,
@@ -139,6 +164,8 @@ fun PulseWaveNavigation(player: PlayerController) {
                     artists = artists,
                     genres = genres,
                     sorting = sorting,
+                    playlists = playlists,
+                    favouriteCount = favourites.size,
                     currentSong = currentSong,
                     actions = LibraryActions(
                         play = player::play,
@@ -148,6 +175,10 @@ fun PulseWaveNavigation(player: PlayerController) {
                         sort = browse::sort,
                         retryList = browse::retry,
                         gate = gate,
+                        more = more,
+                        openPlaylist = { open(Routes.playlist(it)) },
+                        openFavourites = { open(Routes.FAVOURITES) },
+                        createPlaylist = { actions.create(it) },
                     ),
                     buttons = { buttons() },
                 )
@@ -167,6 +198,7 @@ fun PulseWaveNavigation(player: PlayerController) {
                         openArtist = openArtist,
                         retry = search::retry,
                         gate = gate,
+                        more = more,
                     ),
                 )
             }
@@ -180,21 +212,123 @@ fun PulseWaveNavigation(player: PlayerController) {
                         actions = CollectionActions(
                             play = player::play,
                             openAlbum = openAlbum,
-                            back = { navigation.navigateUp() },
+                            back = back,
                             retry = collection::retry,
+                            more = more,
+                        ),
+                    )
+                }
+            }
+            listOf(Routes.PLAYLIST, Routes.FAVOURITES).forEach { pattern ->
+                composable(pattern) {
+                    val playlist: PlaylistViewModel = hiltViewModel()
+                    val page by playlist.page.collectAsStateWithLifecycle()
+                    PlaylistScreen(
+                        page = page,
+                        currentSong = currentSong,
+                        actions = PlaylistActions(
+                            play = player::play,
+                            more = more,
+                            rename = actions::rename,
+                            delete = actions::delete,
+                            reorder = actions::reorder,
+                            back = back,
+                            retry = playlist::retry,
                         ),
                     )
                 }
             }
             composable(Routes.NOW_PLAYING) {
-                NowPlayingScreen(player, snackbar, onBack = { navigation.navigateUp() })
+                NowPlayingScreen(
+                    player,
+                    snackbar,
+                    favourites,
+                    NowPlayingActions(
+                        back = back,
+                        openQueue = { open(Routes.QUEUE) },
+                        setFavourite = actions::setFavourite,
+                        addToPlaylist = { picking = listOf(it) },
+                    ),
+                )
+            }
+            composable(Routes.QUEUE) {
+                val queue by player.queue.collectAsStateWithLifecycle()
+                QueueScreen(
+                    queue = queue,
+                    currentKey = playerState.current?.queueKey,
+                    actions = QueueActions(
+                        play = player::playFromQueue,
+                        move = player::moveInQueue,
+                        remove = player::removeFromQueue,
+                        back = back,
+                    ),
+                )
             }
             composable(Routes.FOLDERS) {
                 FoldersRoute(hiltViewModel(), snackbar, onBack = { navigation.navigateUp() })
             }
             composable(Routes.ABOUT) {
-                AboutScreen(onBack = { navigation.navigateUp() })
+                AboutScreen(onBack = back)
             }
+        }
+    }
+
+    menu?.let { target ->
+        SongSheet(
+            target = target,
+            favourites = favourites,
+            actions = SongSheetActions(
+                playNext = actions::playNext,
+                addToQueue = actions::addToQueue,
+                addToPlaylist = { picking = it },
+                setFavourite = actions::setFavourite,
+                removeFromPlaylist = actions::remove,
+            ),
+            onDismiss = { menu = null },
+        )
+    }
+    picking?.let { songs ->
+        PlaylistPicker(
+            playlists = playlists,
+            onPick = {
+                actions.addTo(it, songs)
+                picking = null
+            },
+            onNew = {
+                naming = songs
+                picking = null
+            },
+            onDismiss = { picking = null },
+        )
+    }
+    naming?.let { songs ->
+        NameDialog(
+            title = stringResource(R.string.new_playlist),
+            confirm = stringResource(R.string.create),
+            onConfirm = {
+                actions.create(it, songs)
+                naming = null
+            },
+            onDismiss = { naming = null },
+        )
+    }
+}
+
+@Composable
+private fun ReportActions(actions: ActionsViewModel, snackbar: SnackbarHostState) {
+    val context = LocalContext.current
+    LaunchedEffect(actions) {
+        actions.messages.collect { message ->
+            val text = when (message) {
+                ActionMessage.PlayingNext -> context.getString(R.string.message_playing_next)
+                ActionMessage.AddedToQueue -> context.getString(R.string.message_added_to_queue)
+                is ActionMessage.AddedTo ->
+                    context.getString(R.string.message_added_to, message.playlist)
+                is ActionMessage.AlreadyIn ->
+                    context.getString(R.string.message_already_in, message.playlist)
+                ActionMessage.SaveFailed -> context.getString(R.string.message_save_failed)
+            }
+            snackbar.showSnackbar(text)
         }
     }
 }

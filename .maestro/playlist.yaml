@@ -1,0 +1,41 @@
+# Allow access, scan, play, and make a playlist. Install the app first.
+# Needs a device with at least one song. It CLEARS the app's data.
+appId: io.github.testertanim.pulsewave
+---
+- launchApp:
+    clearState: true
+    # Maestro would otherwise grant access by itself.
+    permissions:
+      all: deny
+- tapOn: "Allow access"
+# Android's own dialog.
+- tapOn: "Allow"
+- extendedWaitUntil:
+    visible: "Recently added"
+    timeout: 180000
+# Play the first song of the library: with nothing loaded, queueing it starts it.
+- tapOn: "Library"
+- tapOn:
+    text: "More options for .*"
+    index: 0
+- tapOn: "Add to queue"
+- extendedWaitUntil:
+    visible: "Pause"
+    timeout: 30000
+# Make a playlist and put that song in it.
+- tapOn: "Playlists"
+- tapOn: "New playlist"
+- inputText: "Maestro list"
+- tapOn: "Create"
+- assertVisible: "Maestro list"
+- tapOn: "Songs"
+- tapOn:
+    text: "More options for .*"
+    index: 0
+- tapOn: "Add to playlist"
+- tapOn: "Maestro list"
+- tapOn: "Playlists"
+- tapOn: "Maestro list"
+- assertVisible: "1 song"
+- tapOn: "Play all"
+- assertVisible: "Pause"

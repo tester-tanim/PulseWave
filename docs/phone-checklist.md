@@ -2,6 +2,21 @@
 
 Run these on a real phone. An emulator cannot prove them.
 
+## Phase 5
+
+- [ ] "Play next" and "Add to queue" put songs where you expect, and music does not stutter.
+- [ ] Drag songs up and down the queue and a playlist, also past the edge of the screen.
+- [ ] Shuffle: the queue shows the new order. Switch it off: the old order returns.
+- [ ] Repeat all and repeat one behave as their names say, also from the notification.
+- [ ] Force stop the app while a song plays (Settings, Apps, PulseWave), then open it: the
+      queue and position are back, paused.
+- [ ] Do the same after restarting the phone.
+- [ ] Make, rename and delete a playlist. Add an album to one from the album's menu.
+- [ ] Favourites survive a restart. Removing the SD card greys their songs out, and putting
+      it back restores them.
+- [ ] With a very large queue, switching shuffle on and off stays quick.
+- [ ] TalkBack can open a song's menu, and move rows with "Move up" and "Move down".
+
 ## Phase 4
 
 - [ ] Listen to more than half of a few songs: they appear under "Recently played", and the

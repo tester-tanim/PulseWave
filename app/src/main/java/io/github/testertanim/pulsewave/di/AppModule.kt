@@ -9,14 +9,20 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.testertanim.pulsewave.core.database.LibraryDao
 import io.github.testertanim.pulsewave.core.database.LibraryScanner
+import io.github.testertanim.pulsewave.core.database.PlaylistDao
 import io.github.testertanim.pulsewave.core.database.PulseWaveDatabase
+import io.github.testertanim.pulsewave.core.database.QueueDao
 import io.github.testertanim.pulsewave.core.database.RoomPlayHistory
+import io.github.testertanim.pulsewave.core.database.RoomQueueStore
 import io.github.testertanim.pulsewave.core.model.MusicSource
 import io.github.testertanim.pulsewave.core.model.PlayHistory
+import io.github.testertanim.pulsewave.core.model.QueueStore
 import io.github.testertanim.pulsewave.data.BrowseRepository
 import io.github.testertanim.pulsewave.data.DefaultBrowseRepository
 import io.github.testertanim.pulsewave.data.DefaultLibraryRepository
+import io.github.testertanim.pulsewave.data.DefaultPlaylistRepository
 import io.github.testertanim.pulsewave.data.LibraryRepository
+import io.github.testertanim.pulsewave.data.PlaylistRepository
 import io.github.testertanim.pulsewave.playback.Media3PlayerController
 import io.github.testertanim.pulsewave.playback.PlayerController
 import io.github.testertanim.pulsewave.source.local.LocalMusicSource
@@ -36,6 +42,17 @@ object AppModule {
 
     @Provides
     fun libraryDao(database: PulseWaveDatabase): LibraryDao = database.libraryDao()
+
+    @Provides
+    fun playlistDao(database: PulseWaveDatabase): PlaylistDao = database.playlistDao()
+
+    @Provides
+    fun queueDao(database: PulseWaveDatabase): QueueDao = database.queueDao()
+
+    @Provides
+    @Singleton
+    fun queueStore(dao: QueueDao): QueueStore =
+        RoomQueueStore(dao, CoroutineScope(SupervisorJob() + Dispatchers.IO))
 
     @Provides
     @Singleton
@@ -68,4 +85,8 @@ interface BindingModule {
     @Binds
     @Singleton
     fun browse(implementation: DefaultBrowseRepository): BrowseRepository
+
+    @Binds
+    @Singleton
+    fun playlists(implementation: DefaultPlaylistRepository): PlaylistRepository
 }

@@ -41,6 +41,25 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun version3KeepsTheHistoryAndAddsTheLists() {
+        helper.createDatabase(NAME, 2).use {
+            it.execSQL("INSERT INTO play_history VALUES ('local:1', 10, 500)")
+        }
+
+        helper.runMigrationsAndValidate(NAME, 3, true).use { database ->
+            database.query("SELECT COUNT(*) FROM play_history").use {
+                it.moveToFirst()
+                assertEquals(1, it.getInt(0))
+            }
+            database.execSQL("INSERT INTO playlist (name, createdAt) VALUES ('Mine', 1)")
+            database.execSQL("INSERT INTO playlist_song VALUES (1, 'local:1', 0)")
+            database.execSQL("INSERT INTO favourite VALUES ('local:1', 1)")
+            database.execSQL("INSERT INTO queue_item VALUES (0, 'local:1', 1, 250, NULL)")
+            database.execSQL("INSERT INTO queue_modes VALUES (0, 1, 'All')")
+        }
+    }
+
     private companion object {
         const val NAME = "migration-test.db"
     }

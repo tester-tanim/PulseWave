@@ -44,6 +44,7 @@ import io.github.testertanim.pulsewave.core.model.SongId
 import io.github.testertanim.pulsewave.ui.common.AlbumCard
 import io.github.testertanim.pulsewave.ui.common.Content
 import io.github.testertanim.pulsewave.ui.common.Loaded
+import io.github.testertanim.pulsewave.ui.common.MenuTarget
 import io.github.testertanim.pulsewave.ui.common.Message
 import io.github.testertanim.pulsewave.ui.common.SectionTitle
 import io.github.testertanim.pulsewave.ui.common.SongRow
@@ -60,6 +61,7 @@ data class SearchActions(
     val openArtist: (String) -> Unit,
     val retry: () -> Unit,
     val gate: GateActions,
+    val more: (MenuTarget) -> Unit,
 )
 
 @Composable
@@ -143,6 +145,7 @@ private fun Results(
                     song,
                     isCurrent = song.id == currentSong,
                     onClick = { actions.play(found.songs, index) },
+                    onMore = { actions.more(MenuTarget(song.title, listOf(song))) },
                 )
             }
         }

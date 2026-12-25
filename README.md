@@ -28,8 +28,8 @@ needs its copyright notice in `app/src/main/assets/notices.txt`; the check says 
 | Module | Holds |
 | --- | --- |
 | `app` | Start-up, navigation, theme, screens |
-| `core:model` | Plain Kotlin types, `MusicSource`, search, play counting and rescan matching |
-| `core:database` | The Room library, the scanner and the play history |
+| `core:model` | Plain Kotlin types, `MusicSource`, search, queue rules, play counting and rescan matching |
+| `core:database` | The Room library, the scanner, the play history, playlists and the saved queue |
 | `playback` | `PlaybackService` and `PlayerController` |
 | `source:local` | Music on the device, through MediaStore |
 
@@ -40,5 +40,17 @@ A change to a database table needs a new version number, a migration and a test
 of it. The exported schemas are in `core/database/schemas/`.
 
 A song goes into the play history once half of it, or four minutes, has been heard.
+
+Shuffling rearranges the queue itself, so the queue screen always shows what plays
+next; the earlier order is kept to go back to. The queue is saved as it changes, and
+the position every five seconds, so both survive the app being force stopped.
+
+## End-to-end test
+
+`.maestro/playlist.yaml` allows access, plays a song and makes a playlist, using
+[Maestro](https://maestro.dev). It needs a device with at least one song, and it
+**clears the app's data first**, so do not run it on a phone you use.
+
+    maestro test .maestro/playlist.yaml
 
 Manual checks are in [docs/phone-checklist.md](docs/phone-checklist.md).

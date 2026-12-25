@@ -1,5 +1,6 @@
 package io.github.testertanim.pulsewave.playback
 
+import io.github.testertanim.pulsewave.core.model.RepeatMode
 import io.github.testertanim.pulsewave.core.model.Song
 import io.github.testertanim.pulsewave.core.model.SongId
 import kotlinx.coroutines.flow.Flow
@@ -11,6 +12,8 @@ data class CurrentSong(
     val title: String,
     val artist: String?,
     val coverUri: String?,
+    /** Which place in the queue it holds. */
+    val queueKey: Long = 0,
 )
 
 data class PlayerState(
@@ -19,6 +22,17 @@ data class PlayerState(
     val isPlaying: Boolean = false,
     val durationMs: Long = 0,
     val hasNext: Boolean = false,
+    val shuffle: Boolean = false,
+    val repeat: RepeatMode = RepeatMode.Off,
+)
+
+/** One place in the queue. The same song twice has two [key]s. */
+data class QueueItem(
+    val key: Long,
+    val id: SongId,
+    val title: String,
+    val artist: String?,
+    val coverUri: String?,
 )
 
 /** Something that went wrong and that the listener should hear about. */
@@ -31,6 +45,10 @@ sealed interface PlaybackProblem {
 /** The only way screens reach the player. */
 interface PlayerController {
     val state: StateFlow<PlayerState>
+
+    /** Everything in the queue, in the order it will play. */
+    val queue: StateFlow<List<QueueItem>>
+
     val problems: Flow<PlaybackProblem>
 
     /** Read this repeatedly to draw progress. It is not part of [state]. */
@@ -43,4 +61,16 @@ interface PlayerController {
     fun next()
     fun previous()
     fun seekTo(positionMs: Long)
+
+    /** Puts the songs right after the current one. Starts playing if the queue is empty. */
+    fun playNext(songs: List<Song>)
+
+    /** Puts the songs at the end. Starts playing if the queue is empty. */
+    fun addToQueue(songs: List<Song>)
+
+    fun playFromQueue(key: Long)
+    fun moveInQueue(key: Long, toIndex: Int)
+    fun removeFromQueue(key: Long)
+    fun setShuffle(on: Boolean)
+    fun setRepeat(mode: RepeatMode)
 }

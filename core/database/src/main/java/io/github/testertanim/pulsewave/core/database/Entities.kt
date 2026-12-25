@@ -62,6 +62,41 @@ data class SongArtistEntity(val songId: String, val artistId: String, val positi
 @Entity(tableName = "play_history", primaryKeys = ["songId", "playedAt"])
 data class PlayEntity(val songId: String, val playedAt: Long, val listenedMs: Long)
 
+/** This table and the ones below were added in version 3. */
+@Entity(tableName = "playlist")
+data class PlaylistEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val createdAt: Long,
+)
+
+@Entity(
+    tableName = "playlist_song",
+    primaryKeys = ["playlistId", "songId"],
+    foreignKeys = [
+        ForeignKey(PlaylistEntity::class, ["id"], ["playlistId"], onDelete = ForeignKey.CASCADE),
+    ],
+)
+data class PlaylistSongEntity(val playlistId: Long, val songId: String, val position: Int)
+
+@Entity(tableName = "favourite")
+data class FavouriteEntity(@PrimaryKey val songId: String, val addedAt: Long)
+
+@Entity(tableName = "queue_item")
+data class QueueItemEntity(
+    @PrimaryKey val position: Int,
+    val songId: String,
+    val isCurrent: Boolean,
+    /** How far the current song has got; 0 for the others. */
+    val positionMs: Long,
+    /** Where the song was before shuffling, or null if the queue is not shuffled. */
+    val originalPosition: Int?,
+)
+
+/** Shuffle and repeat. There is only the row with ID 0. */
+@Entity(tableName = "queue_modes")
+data class QueueModesEntity(@PrimaryKey val id: Int = 0, val shuffle: Boolean, val repeat: String)
+
 data class SongRow(@Embedded val song: SongEntity, val albumTitle: String?)
 
 data class AlbumRow(

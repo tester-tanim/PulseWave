@@ -1,13 +1,18 @@
 package io.github.testertanim.pulsewave
 
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import io.github.testertanim.pulsewave.core.model.Album
 import io.github.testertanim.pulsewave.core.model.Artist
 import io.github.testertanim.pulsewave.core.model.Genre
 import io.github.testertanim.pulsewave.core.model.LibrarySorting
+import io.github.testertanim.pulsewave.core.model.Playlist
 import io.github.testertanim.pulsewave.core.model.Song
 import io.github.testertanim.pulsewave.core.model.SongId
 import io.github.testertanim.pulsewave.core.model.SongSort
@@ -51,6 +56,8 @@ class LibraryScreenTest {
                     artists = Content.Ready(listOf(Artist("someone", "Someone", 1))),
                     genres = Content.Ready(listOf(Genre("Folk", 2))),
                     sorting = LibrarySorting(),
+                    playlists = listOf(Playlist(4, "Road trip", 2)),
+                    favouriteCount = 1,
                     currentSong = null,
                     actions = LibraryActions(
                         play = { _, index -> events += "play $index" },
@@ -65,6 +72,10 @@ class LibraryScreenTest {
                             retry = {},
                             chooseFolders = { events += "folders" },
                         ),
+                        more = { events += "menu ${it.title}" },
+                        openPlaylist = { events += "playlist $it" },
+                        openFavourites = { events += "favourites" },
+                        createPlaylist = { events += "create $it" },
                     ),
                     buttons = {},
                 )
@@ -93,6 +104,30 @@ class LibraryScreenTest {
         compose.onNodeWithText("Folk").performClick()
 
         assertEquals(listOf("album local:7", "artist someone", "genre Folk"), events)
+    }
+
+    @Test
+    fun aSongHasAMenu() {
+        show()
+
+        compose.onNodeWithContentDescription("More options for First").performClick()
+
+        assertEquals(listOf("menu First"), events)
+    }
+
+    @Test
+    fun thePlaylistsTabOpensAndMakesPlaylists() {
+        show()
+
+        compose.onNodeWithText("Playlists").performScrollTo().performClick()
+        compose.onNodeWithText("Favourites").performClick()
+        compose.onNodeWithText("Road trip").performClick()
+        compose.onNodeWithText("New playlist").performClick()
+        compose.onNodeWithText("Create").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performTextInput("  Rain songs ")
+        compose.onNodeWithText("Create").performClick()
+
+        assertEquals(listOf("favourites", "playlist 4", "create Rain songs"), events)
     }
 
     @Test

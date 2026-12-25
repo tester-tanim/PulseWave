@@ -41,6 +41,7 @@ import io.github.testertanim.pulsewave.core.model.Artist
 import io.github.testertanim.pulsewave.core.model.ArtistSort
 import io.github.testertanim.pulsewave.core.model.Genre
 import io.github.testertanim.pulsewave.core.model.GenreSort
+import io.github.testertanim.pulsewave.core.model.Playlist
 import io.github.testertanim.pulsewave.core.model.LibrarySorting
 import io.github.testertanim.pulsewave.core.model.Song
 import io.github.testertanim.pulsewave.core.model.SongId
@@ -48,8 +49,10 @@ import io.github.testertanim.pulsewave.core.model.SongSort
 import io.github.testertanim.pulsewave.ui.common.AlbumCard
 import io.github.testertanim.pulsewave.ui.common.Content
 import io.github.testertanim.pulsewave.ui.common.Loaded
+import io.github.testertanim.pulsewave.ui.common.MenuTarget
 import io.github.testertanim.pulsewave.ui.common.Message
 import io.github.testertanim.pulsewave.ui.common.SongRow
+import io.github.testertanim.pulsewave.ui.playlist.PlaylistsTab
 import kotlinx.coroutines.launch
 
 private enum class LibraryTab(val title: Int) {
@@ -57,6 +60,7 @@ private enum class LibraryTab(val title: Int) {
     Albums(R.string.tab_albums),
     Artists(R.string.tab_artists),
     Genres(R.string.tab_genres),
+    Playlists(R.string.tab_playlists),
 }
 
 /** Everything that can be done on the library screen. */
@@ -68,6 +72,10 @@ data class LibraryActions(
     val sort: (LibrarySorting) -> Unit,
     val retryList: () -> Unit,
     val gate: GateActions,
+    val more: (MenuTarget) -> Unit,
+    val openPlaylist: (Long) -> Unit,
+    val openFavourites: () -> Unit,
+    val createPlaylist: (String) -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,6 +87,8 @@ fun LibraryScreen(
     artists: Content<List<Artist>>,
     genres: Content<List<Genre>>,
     sorting: LibrarySorting,
+    playlists: List<Playlist>,
+    favouriteCount: Int,
     currentSong: SongId?,
     actions: LibraryActions,
     buttons: @Composable RowScope.() -> Unit,
@@ -117,7 +127,7 @@ fun LibraryScreen(
                 HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
                     val whole = Modifier.fillMaxSize()
                     when (LibraryTab.entries[page]) {
-                        LibraryTab.Songs -> Songs(library.songs, sorting, currentSong, actions.play)
+                        LibraryTab.Songs -> Songs(library.songs, sorting, currentSong, actions)
                         LibraryTab.Albums -> Loaded(albums, actions.retryList, whole) {
                             Albums(it, sorting, actions.openAlbum)
                         }
@@ -127,6 +137,13 @@ fun LibraryScreen(
                         LibraryTab.Genres -> Loaded(genres, actions.retryList, whole) {
                             Genres(it, sorting, actions.openGenre)
                         }
+                        LibraryTab.Playlists -> PlaylistsTab(
+                            playlists = playlists,
+                            favouriteCount = favouriteCount,
+                            onOpenFavourites = actions.openFavourites,
+                            onOpen = actions.openPlaylist,
+                            onCreate = actions.createPlaylist,
+                        )
                     }
                 }
             }
@@ -170,6 +187,8 @@ private fun SortButton(tab: LibraryTab, sorting: LibrarySorting, onSort: (Librar
             ),
             sorting.genres,
         ) { onSort(sorting.copy(genres = it)) }
+        // In the order of their names.
+        LibraryTab.Playlists -> Unit
     }
 }
 
@@ -186,11 +205,16 @@ private fun Songs(
     songs: List<Song>,
     sorting: LibrarySorting,
     currentSong: SongId?,
-    onPlay: (List<Song>, Int) -> Unit,
+    actions: LibraryActions,
 ) {
     CentredList(listState(sorting.songs)) {
         itemsIndexed(songs, key = { _, song -> song.id.value }) { index, song ->
-            SongRow(song, isCurrent = song.id == currentSong, onClick = { onPlay(songs, index) })
+            SongRow(
+                song,
+                isCurrent = song.id == currentSong,
+                onClick = { actions.play(songs, index) },
+                onMore = { actions.more(MenuTarget(song.title, listOf(song))) },
+            )
         }
     }
 }

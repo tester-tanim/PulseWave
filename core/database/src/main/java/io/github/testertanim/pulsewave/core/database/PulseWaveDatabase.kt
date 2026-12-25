@@ -14,13 +14,22 @@ import androidx.room.RoomDatabase
         ArtistEntity::class,
         SongArtistEntity::class,
         PlayEntity::class,
+        PlaylistEntity::class,
+        PlaylistSongEntity::class,
+        FavouriteEntity::class,
+        QueueItemEntity::class,
+        QueueModesEntity::class,
     ],
-    version = 2,
-    // Version 2 added play_history.
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    // Version 2 added play_history. Version 3 added playlists, favourites and the queue.
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class PulseWaveDatabase : RoomDatabase() {
     abstract fun libraryDao(): LibraryDao
+
+    abstract fun playlistDao(): PlaylistDao
+
+    abstract fun queueDao(): QueueDao
 
     companion object {
         fun open(context: Context): PulseWaveDatabase =

@@ -3,11 +3,14 @@ package io.github.testertanim.pulsewave.ui.common
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -28,9 +32,18 @@ import io.github.testertanim.pulsewave.core.model.Song
 import io.github.testertanim.pulsewave.ui.player.CoverArt
 import io.github.testertanim.pulsewave.ui.player.formatDuration
 
-/** A song in a list. With [numbered] it shows its place on the album instead of the cover. */
+/**
+ * A song in a list. With [numbered] it shows its place on the album instead of the cover.
+ * With [onMore] it has a button that opens its menu.
+ */
 @Composable
-fun SongRow(song: Song, isCurrent: Boolean, onClick: () -> Unit, numbered: Boolean = false) {
+fun SongRow(
+    song: Song,
+    isCurrent: Boolean,
+    onClick: () -> Unit,
+    numbered: Boolean = false,
+    onMore: (() -> Unit)? = null,
+) {
     val nowPlaying = stringResource(R.string.now_playing)
     val artist = song.artist ?: stringResource(R.string.unknown_artist)
     ListItem(
@@ -50,8 +63,24 @@ fun SongRow(song: Song, isCurrent: Boolean, onClick: () -> Unit, numbered: Boole
             Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, color = titleColor(isCurrent))
         },
         supportingContent = { Text(artist, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        trailingContent = { Text(formatDuration(song.durationMs)) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(formatDuration(song.durationMs))
+                if (onMore != null) MoreButton(song.title, onMore)
+            }
+        },
     )
+}
+
+/** Opens the menu of the thing called [name]. */
+@Composable
+fun MoreButton(name: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            painterResource(R.drawable.ic_more),
+            contentDescription = stringResource(R.string.more_for, name),
+        )
+    }
 }
 
 /** A cover with two lines under it, for rows and grids. */
