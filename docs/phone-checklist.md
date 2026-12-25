@@ -2,6 +2,36 @@
 
 Run these on a real phone. An emulator cannot prove them.
 
+## Phase 6
+
+Lyrics
+- [ ] A song with an `.lrc` file beside it shows its lyrics, the current line lights up, and
+      tapping a line jumps there.
+- [ ] A song with lyrics inside the file shows them. A song with none says so.
+- [ ] Bangla lyrics show correctly.
+- [ ] Scroll the lyrics by hand: they stay put for a few seconds, then follow again.
+
+Speed and sleep timer
+- [ ] At 1.5× and 0.75× speech and singing keep their pitch. The speed survives a restart.
+- [ ] Set the sleep timer to 15 minutes, lock the phone and leave it: the music pauses on time.
+- [ ] "At the end of this song" pauses there, also with the app closed.
+
+Settings and help
+- [ ] Light, dark and "Follow the phone" all apply at once, and the status bar stays readable.
+- [ ] "Wallpaper colours" off gives PulseWave's own colours.
+- [ ] The battery-saver steps match your phone's menus, and both buttons open something.
+- [ ] After following them, music plays for an hour with the screen off.
+
+Updates (needs a published release with a higher version)
+- [ ] With the switch off, the app does not go online by itself.
+- [ ] "Check for updates" finds the release, downloads it and Android offers to install it.
+- [ ] After installing, your playlists, favourites and history are still there.
+- [ ] In aeroplane mode the check says it could not reach GitHub.
+
+Release build
+- [ ] Install the signed release and go through the Phase 1 to 5 checks again: shrinking the
+      app can break things that work in a debug build.
+
 ## Phase 5
 
 - [ ] "Play next" and "Add to queue" put songs where you expect, and music does not stutter.

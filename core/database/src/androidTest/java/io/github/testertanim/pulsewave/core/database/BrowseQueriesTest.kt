@@ -86,6 +86,16 @@ class BrowseQueriesTest {
     }
 
     @Test
+    fun aSongsFileIsKnownWhileItIsThere() = runBlocking {
+        assertEquals(SongFileRow("content://5", "/other", "5.mp3"), dao.fileOf("5"))
+        assertNull(dao.fileOf("missing"))
+
+        database.openHelper.writableDatabase.execSQL("UPDATE song SET available = 0 WHERE id = '5'")
+
+        assertNull(dao.fileOf("5"))
+    }
+
+    @Test
     fun albumsKnowTheirArtist() = runBlocking {
         val albums = dao.albums(emptyList(), "Title").first().associateBy { it.album.id }
 

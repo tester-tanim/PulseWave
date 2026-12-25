@@ -21,6 +21,8 @@ import io.github.testertanim.pulsewave.playback.PlaybackProblem
 import io.github.testertanim.pulsewave.playback.PlayerController
 import io.github.testertanim.pulsewave.playback.PlayerState
 import io.github.testertanim.pulsewave.playback.QueueItem
+import io.github.testertanim.pulsewave.playback.SleepRequest
+import io.github.testertanim.pulsewave.playback.SleepTimer
 import io.github.testertanim.pulsewave.ui.player.NowPlayingActions
 import io.github.testertanim.pulsewave.ui.player.NowPlayingScreen
 import io.github.testertanim.pulsewave.ui.theme.PulseWaveTheme
@@ -74,6 +76,15 @@ class NowPlayingScreenTest {
             events += "repeat $mode"
             state.update { it.copy(repeat = mode) }
         }
+        override fun setSpeed(speed: Float) {
+            events += "speed $speed"
+            state.update { it.copy(speed = speed) }
+        }
+        override fun setSleep(request: SleepRequest?) {
+            events += "sleep $request"
+            val timer = if (request == SleepRequest.EndOfSong) SleepTimer.EndOfSong else null
+            state.update { it.copy(sleep = timer) }
+        }
     }
 
     private val player = FakePlayer()
@@ -93,6 +104,7 @@ class NowPlayingScreenTest {
                             openQueue = { player.events += "queue" },
                             setFavourite = { id, on -> player.events += "favourite ${id.value} $on" },
                             addToPlaylist = { player.events += "add ${it.value}" },
+                            openLyrics = { player.events += "lyrics" },
                         ),
                     )
                 }
@@ -153,5 +165,20 @@ class NowPlayingScreenTest {
         tap("Queue")
 
         assertEquals(listOf("favourite local:1 true", "add local:1", "queue"), player.events)
+    }
+
+    @Test
+    fun lyricsSpeedAndSleepTimerAreAtHand() {
+        show(360, 640)
+
+        tap("Lyrics")
+        tap("Speed 1×")
+        compose.onNodeWithText("1.5×").performClick()
+        compose.onNodeWithContentDescription("Speed 1.5×").assertExists()
+        tap("Sleep timer")
+        compose.onNodeWithText("At the end of this song").performClick()
+        compose.onNodeWithContentDescription("Sleep timer on").assertExists()
+
+        assertEquals(listOf("lyrics", "speed 1.5", "sleep EndOfSong"), player.events)
     }
 }

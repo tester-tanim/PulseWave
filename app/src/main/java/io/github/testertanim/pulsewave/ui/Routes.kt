@@ -16,6 +16,11 @@ internal object Routes {
     const val QUEUE = "queue"
     const val PLAYLIST = "playlist/{playlist}"
     const val FAVOURITES = "favourites"
+    const val LYRICS = "lyrics"
+    const val SETTINGS = "settings"
+    const val BATTERY = "battery"
+    const val UPDATE = "update"
+    const val CRASHES = "crashes"
 
     /** The screens that have the mini player under them. */
     val browsing = setOf(HOME, LIBRARY, SEARCH, ALBUM, ARTIST, GENRE, PLAYLIST, FAVOURITES)

@@ -2,6 +2,7 @@ package io.github.testertanim.pulsewave
 
 import android.net.Uri
 import android.content.Intent
+import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.testertanim.pulsewave.core.database.LibraryDao
@@ -14,6 +15,8 @@ import io.github.testertanim.pulsewave.playback.PlaybackProblem
 import io.github.testertanim.pulsewave.playback.PlaybackService
 import io.github.testertanim.pulsewave.playback.PlayerController
 import io.github.testertanim.pulsewave.playback.PlayerState
+import io.github.testertanim.pulsewave.playback.SleepRequest
+import io.github.testertanim.pulsewave.playback.SleepTimer
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -57,6 +60,8 @@ class PlaybackTest {
             // These are remembered, and would otherwise carry over into the next test.
             player.setShuffle(false)
             player.setRepeat(RepeatMode.Off)
+            player.setSpeed(1f)
+            player.setSleep(null)
         }
         Thread.sleep(500)
         scope.cancel()
@@ -198,6 +203,67 @@ class PlaybackTest {
         await { it.isPlaying }
         assertPosition(12_000)
         inDatabase { openHelper.writableDatabase.execSQL("DELETE FROM song WHERE source = 'test'") }
+    }
+
+    @Test
+    fun theChosenSpeedIsUsedAndRemembered() {
+        play(tone("fast"))
+        await { it.current?.title == "fast" && it.isPlaying }
+
+        onPlayer { setSpeed(2f) }
+
+        await { it.speed == 2f }
+        val before = position()
+        Thread.sleep(3_000)
+        assertEquals(6_000.0, (position() - before).toDouble(), 1_500.0)
+
+        // A new player starts at the same speed.
+        onPlayer { togglePlayPause() }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { player.disconnect() }
+        activity.close()
+        app.stopService(Intent(app, PlaybackService::class.java))
+        Thread.sleep(2_000)
+        activity = ActivityScenario.launch(MainActivity::class.java)
+        await { it.speed == 2f }
+    }
+
+    @Test
+    fun theSleepTimerCanStopAtTheEndOfTheSong() {
+        play(tone("first", seconds = 4), tone("second"))
+        await { it.current?.title == "first" && it.isPlaying }
+
+        onPlayer { setSleep(SleepRequest.EndOfSong) }
+        await { it.sleep == SleepTimer.EndOfSong }
+
+        await { !it.isPlaying && it.sleep == null }
+        assertEquals("first", player.state.value.current?.title)
+        // Pressing play carries on with the next song.
+        onPlayer { togglePlayPause() }
+        await { it.current?.title == "second" && it.isPlaying }
+    }
+
+    @Test
+    fun theSleepTimerPausesAfterItsTime() {
+        play(tone("long", seconds = 120))
+        await { it.current?.title == "long" && it.isPlaying }
+        val set = SystemClock.elapsedRealtime()
+
+        onPlayer { setSleep(SleepRequest.After(1)) }
+        await { it.sleep is SleepTimer.At }
+
+        runBlocking {
+            withContext(Dispatchers.Main) {
+                withTimeoutOrNull(80_000) { player.state.first { !it.isPlaying } } ?: giveUp()
+            }
+        }
+        assertEquals(60_000.0, (SystemClock.elapsedRealtime() - set).toDouble(), 5_000.0)
+        await { it.sleep == null }
+    }
+
+    private fun position(): Long {
+        var position = 0L
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { position = player.positionMs }
+        return position
     }
 
     private fun assertPosition(expected: Long) {

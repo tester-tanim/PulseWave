@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
@@ -11,6 +12,11 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// The release key is kept outside git; README.md says how to describe it here.
+val releaseKey = rootProject.file("signing.properties").takeIf { it.exists() }?.let { file ->
+    Properties().apply { file.inputStream().use { load(it) } }
+}
+
 android {
     namespace = "io.github.testertanim.pulsewave"
     compileSdk = 36
@@ -19,8 +25,9 @@ android {
         applicationId = "io.github.testertanim.pulsewave"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.5.0"
+        // Version 1.2.3 has the code 10203. The update check compares both.
+        versionCode = 10000
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -31,6 +38,27 @@ android {
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+        if (releaseKey != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseKey.getProperty("storeFile"))
+                storePassword = releaseKey.getProperty("storePassword")
+                keyAlias = releaseKey.getProperty("keyAlias")
+                keyPassword = releaseKey.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            // Without the key the release builds unsigned, as it does on GitHub.
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
@@ -54,6 +82,7 @@ kotlin {
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:database"))
+    implementation(project(":lyrics"))
     implementation(project(":playback"))
     implementation(project(":source:local"))
 

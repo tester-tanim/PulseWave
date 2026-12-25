@@ -24,7 +24,24 @@ data class PlayerState(
     val hasNext: Boolean = false,
     val shuffle: Boolean = false,
     val repeat: RepeatMode = RepeatMode.Off,
+    /** 1 is normal speed. The pitch stays as it is. */
+    val speed: Float = 1f,
+    /** Null when no sleep timer is set. */
+    val sleep: SleepTimer? = null,
 )
+
+/** The sleep timer the listener asks for. */
+sealed interface SleepRequest {
+    data class After(val minutes: Int) : SleepRequest
+    data object EndOfSong : SleepRequest
+}
+
+/** When playback will pause by itself. */
+sealed interface SleepTimer {
+    /** [endsAtMs] is on the `SystemClock.elapsedRealtime` clock. */
+    data class At(val endsAtMs: Long) : SleepTimer
+    data object EndOfSong : SleepTimer
+}
 
 /** One place in the queue. The same song twice has two [key]s. */
 data class QueueItem(
@@ -73,4 +90,8 @@ interface PlayerController {
     fun removeFromQueue(key: Long)
     fun setShuffle(on: Boolean)
     fun setRepeat(mode: RepeatMode)
+    fun setSpeed(speed: Float)
+
+    /** Sets or replaces the sleep timer. Null cancels it. */
+    fun setSleep(request: SleepRequest?)
 }

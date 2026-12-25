@@ -3,16 +3,12 @@ package io.github.testertanim.pulsewave
 import app.cash.turbine.test
 import io.github.testertanim.pulsewave.core.model.ListedSong
 import io.github.testertanim.pulsewave.core.model.Playlist
-import io.github.testertanim.pulsewave.core.model.RepeatMode
 import io.github.testertanim.pulsewave.core.model.Song
 import io.github.testertanim.pulsewave.core.model.SongId
 import io.github.testertanim.pulsewave.data.PlaylistContents
 import io.github.testertanim.pulsewave.data.PlaylistRepository
 import io.github.testertanim.pulsewave.playback.CurrentSong
-import io.github.testertanim.pulsewave.playback.PlaybackProblem
-import io.github.testertanim.pulsewave.playback.PlayerController
 import io.github.testertanim.pulsewave.playback.PlayerState
-import io.github.testertanim.pulsewave.playback.QueueItem
 import io.github.testertanim.pulsewave.ui.common.ActionMessage
 import io.github.testertanim.pulsewave.ui.common.ActionsViewModel
 import java.io.IOException
@@ -20,7 +16,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -33,32 +28,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ActionsViewModelTest {
-
-    private class FakePlayer : PlayerController {
-        val events = mutableListOf<String>()
-        override val state = MutableStateFlow(PlayerState())
-        override val queue = MutableStateFlow(emptyList<QueueItem>())
-        override val problems = emptyFlow<PlaybackProblem>()
-        override val positionMs = 0L
-        override fun connect() = Unit
-        override fun disconnect() = Unit
-        override fun play(songs: List<Song>, startIndex: Int) = Unit
-        override fun togglePlayPause() = Unit
-        override fun next() = Unit
-        override fun previous() = Unit
-        override fun seekTo(positionMs: Long) = Unit
-        override fun playNext(songs: List<Song>) {
-            events += "next ${songs.size}"
-        }
-        override fun addToQueue(songs: List<Song>) {
-            events += "queue ${songs.size}"
-        }
-        override fun playFromQueue(key: Long) = Unit
-        override fun moveInQueue(key: Long, toIndex: Int) = Unit
-        override fun removeFromQueue(key: Long) = Unit
-        override fun setShuffle(on: Boolean) = Unit
-        override fun setRepeat(mode: RepeatMode) = Unit
-    }
 
     private class FakePlaylists : PlaylistRepository {
         val held = mutableMapOf<Long, MutableSet<SongId>>()

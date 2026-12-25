@@ -7,6 +7,9 @@ import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
+/** Where a song's file is. */
+data class SongFileRow(val uri: String, val folder: String, val fileName: String)
+
 private const val SONG_ROWS = """
     SELECT song.*, album.title AS albumTitle FROM song
     LEFT JOIN album ON album.id = song.albumId
@@ -172,6 +175,9 @@ interface LibraryDao {
 
     @Upsert
     suspend fun recordPlay(play: PlayEntity)
+
+    @Query("SELECT uri, folder, fileName FROM song WHERE id = :id AND available")
+    suspend fun fileOf(id: String): SongFileRow?
 
     @Query(
         """

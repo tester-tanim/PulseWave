@@ -3,6 +3,7 @@ package io.github.testertanim.pulsewave.playback
 import android.os.Handler
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import io.github.testertanim.pulsewave.core.model.ListenTracker
 import io.github.testertanim.pulsewave.core.model.SongId
@@ -27,6 +28,9 @@ internal class RecordPlays(
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) = tracker.setPlaying(isPlaying)
+
+    override fun onPlaybackParametersChanged(parameters: PlaybackParameters) =
+        tracker.setSpeed(parameters.speed)
 
     override fun onPlaybackStateChanged(playbackState: Int) {
         if (playbackState != Player.STATE_ENDED) return

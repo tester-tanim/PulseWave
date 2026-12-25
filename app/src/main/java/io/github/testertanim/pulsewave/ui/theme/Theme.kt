@@ -49,15 +49,19 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = Color(0xFFCBC4CF),
 )
 
-/** Wallpaper colours on Android 12 and later, the PulseWave palette before that. */
+/**
+ * Wallpaper colours on Android 12 and later unless switched off, and otherwise the
+ * PulseWave palette.
+ */
 @Composable
 fun PulseWaveTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    wallpaperColours: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val colors = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+        wallpaperColours && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         darkTheme -> DarkColors
         else -> LightColors

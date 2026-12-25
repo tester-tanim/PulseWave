@@ -26,6 +26,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,11 +34,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -61,6 +64,7 @@ data class NowPlayingActions(
     val openQueue: () -> Unit,
     val setFavourite: (SongId, Boolean) -> Unit,
     val addToPlaylist: (SongId) -> Unit,
+    val openLyrics: () -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -186,7 +190,7 @@ private fun Controls(
         )
         Progress(player, state.durationMs, song)
         TransportButtons(player, state)
-        SongButtons(song, favourite, actions)
+        SongButtons(player, state, song, favourite, actions)
     }
 }
 
@@ -207,7 +211,10 @@ private fun Progress(player: PlayerController, durationMs: Long, song: CurrentSo
 
     val fraction = dragged
         ?: if (durationMs > 0) (position.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
-    val shownPosition = dragged?.let { (it * durationMs).toLong() } ?: position
+    // The player can stop a moment past the length in the file's tags, as at the end of a
+    // song when the sleep timer pauses there.
+    val shownPosition = dragged?.let { (it * durationMs).toLong() }
+        ?: if (durationMs > 0) position.coerceAtMost(durationMs) else position
     val label = stringResource(R.string.song_position)
     val spoken = stringResource(
         R.string.song_position_value,
@@ -306,15 +313,24 @@ private fun TransportButtons(player: PlayerController, state: PlayerState) {
     }
 }
 
-/** What can be done with the current song. */
+/** What can be done with the current song, and how it plays. */
 @Composable
-private fun SongButtons(song: CurrentSong, favourite: Boolean, actions: NowPlayingActions) {
+private fun SongButtons(
+    player: PlayerController,
+    state: PlayerState,
+    song: CurrentSong,
+    favourite: Boolean,
+    actions: NowPlayingActions,
+) {
+    var choosingSpeed by rememberSaveable { mutableStateOf(false) }
+    var choosingSleep by rememberSaveable { mutableStateOf(false) }
     Row(
         Modifier
             .widthIn(max = 400.dp)
             .fillMaxWidth()
             .padding(bottom = 16.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         IconToggleButton(
             checked = favourite,
@@ -333,11 +349,53 @@ private fun SongButtons(song: CurrentSong, favourite: Boolean, actions: NowPlayi
                 contentDescription = stringResource(R.string.add_to_playlist),
             )
         }
+        IconButton(onClick = actions.openLyrics) {
+            Icon(
+                painterResource(R.drawable.ic_lyrics),
+                contentDescription = stringResource(R.string.lyrics),
+            )
+        }
+        // The speed is shown as it is, so that a changed one is never a surprise.
+        val speed = speedLabel(state.speed)
+        val speedName = stringResource(R.string.speed_is, speed)
+        TextButton(
+            onClick = { choosingSpeed = true },
+            modifier = Modifier.semantics { contentDescription = speedName },
+        ) {
+            Text(
+                speed,
+                color = if (state.speed == 1f) {
+                    LocalContentColor.current
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+                modifier = Modifier.clearAndSetSemantics {},
+            )
+        }
+        IconButton(onClick = { choosingSleep = true }) {
+            Icon(
+                painterResource(R.drawable.ic_sleep),
+                contentDescription = stringResource(
+                    if (state.sleep == null) R.string.sleep_timer else R.string.sleep_timer_on,
+                ),
+                tint = if (state.sleep == null) {
+                    LocalContentColor.current
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+            )
+        }
         IconButton(onClick = actions.openQueue) {
             Icon(
                 painterResource(R.drawable.ic_queue),
                 contentDescription = stringResource(R.string.queue),
             )
         }
+    }
+    if (choosingSpeed) {
+        SpeedSheet(state.speed, player::setSpeed) { choosingSpeed = false }
+    }
+    if (choosingSleep) {
+        SleepSheet(state.sleep, player::setSleep) { choosingSleep = false }
     }
 }

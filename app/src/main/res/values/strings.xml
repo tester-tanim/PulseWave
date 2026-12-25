@@ -126,8 +126,89 @@
 
     <string name="about_title">About</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_privacy">No ads and no tracking.</string>
+    <string name="about_privacy">No ads and no tracking. PulseWave goes online only to look for and download its own updates, from GitHub.</string>
     <string name="about_libraries">Open-source libraries</string>
     <string name="about_show_apache">Show the Apache License 2.0</string>
     <string name="about_hide_apache">Hide the Apache License 2.0</string>
+    <string name="lyrics">Lyrics</string>
+    <string name="lyrics_missing">No lyrics found. Put an .lrc file with the same name as the song in the same folder, or use a song file that has lyrics inside it.</string>
+    <string name="lyrics_failed">The lyrics couldn\'t be read.</string>
+    <string name="lyrics_play_from_here">Play from here</string>
+
+    <string name="speed">Playback speed</string>
+    <string name="speed_value">%1$s×</string>
+    <string name="speed_is">Speed %1$s</string>
+
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_timer_on">Sleep timer on</string>
+    <string name="sleep_off">Turn the timer off</string>
+    <plurals name="sleep_minutes">
+        <item quantity="one">In %1$d minute</item>
+        <item quantity="other">In %1$d minutes</item>
+    </plurals>
+    <string name="sleep_end_of_song">At the end of this song</string>
+    <string name="sleep_time_left">Music pauses in %1$s</string>
+
+    <string name="settings">Settings</string>
+    <string name="settings_look">Appearance</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">Follow the phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="wallpaper_colours">Wallpaper colours</string>
+    <string name="wallpaper_colours_detail">Take the app\'s colours from your wallpaper</string>
+    <string name="settings_music">Music</string>
+    <string name="folders_detail">Choose which folders are shown</string>
+    <string name="settings_updates">Updates</string>
+    <string name="settings_help">Help</string>
+    <string name="settings_cannot_open">This phone has nothing that can open that.</string>
+
+    <string name="battery_title">Keep music playing</string>
+    <string name="battery_detail">If music stops with the screen off</string>
+    <string name="battery_intro">Some phones stop apps in the background to save battery, which can cut the music off a while after the screen goes dark. If that happens, let PulseWave run freely.</string>
+    <string name="battery_unrestricted">Android is not limiting PulseWave\'s battery use.</string>
+    <string name="battery_optimised">Android may limit PulseWave to save battery.</string>
+    <string name="battery_xiaomi">On Xiaomi, Redmi and POCO phones: open the app settings below, tap Power or Battery saver, and choose No restrictions. If music still stops, search the phone\'s Settings for Autostart and turn it on for PulseWave.</string>
+    <string name="battery_samsung">On Samsung phones: open the app settings below, choose Battery, then Unrestricted. Also check that PulseWave is not in the list of sleeping apps.</string>
+    <string name="battery_huawei">On Huawei and Honor phones: in Settings, find App launch under Battery, stop managing PulseWave automatically, and allow it to launch and to run in the background.</string>
+    <string name="battery_oppo">On OPPO, realme and OnePlus phones: open the app settings below, choose Battery usage, and allow background activity and auto launch.</string>
+    <string name="battery_vivo">On vivo and iQOO phones: in Settings, under Battery, allow PulseWave to use power in the background, and turn on Autostart for it.</string>
+    <string name="battery_other">Open the app settings below, choose Battery, and pick Unrestricted if your phone offers it.</string>
+    <string name="battery_open_app_settings">Open app settings</string>
+    <string name="battery_open_list">Open battery optimisation list</string>
+    <string name="battery_names_differ">Menu names differ between phones and Android versions.</string>
+
+    <string name="crash_title">Crash log</string>
+    <string name="crash_detail">What happened if PulseWave stopped by itself</string>
+    <string name="crash_none">No crashes recorded.</string>
+    <string name="crash_read_failed">The crash reports couldn\'t be read.</string>
+    <string name="crash_privacy">These stay on your phone unless you share one. A report can name files and songs, so read it before sharing.</string>
+    <string name="crash_share">Share this report</string>
+    <string name="crash_delete_all">Delete all</string>
+    <string name="crash_delete_confirm">All crash reports are deleted.</string>
+
+    <string name="update_title">App updates</string>
+    <string name="update_current">You have version %1$s</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_check_again">Check again</string>
+    <string name="update_checking">Asking GitHub…</string>
+    <string name="update_none">PulseWave is up to date.</string>
+    <string name="update_available">Version %1$s is available</string>
+    <string name="update_view">View</string>
+    <string name="update_download">Download (%1$s)</string>
+    <string name="update_download_again">Try the download again</string>
+    <string name="update_downloading">Downloading version %1$s…</string>
+    <string name="update_checked">Downloaded. It matches the published file and is signed with PulseWave\'s key.</string>
+    <string name="update_allow">Android first needs you to let PulseWave install apps. Turn it on, come back, then install.</string>
+    <string name="update_allow_button">Open that setting</string>
+    <string name="update_install">Install</string>
+    <string name="update_automatic">Check automatically</string>
+    <string name="update_automatic_detail">Once a day when the app opens, ask GitHub for the latest version</string>
+    <string name="update_problem_storage">The download couldn\'t be saved. Free some space and try again.</string>
+    <string name="update_problem_network">Couldn\'t reach GitHub. Check your connection.</string>
+    <string name="update_problem_server">GitHub can\'t answer just now. Try again later.</string>
+    <string name="update_problem_release">The published release is incomplete, so it can\'t be installed.</string>
+    <string name="update_problem_damaged">The download does not match the published file, so it was deleted.</string>
+    <string name="update_problem_not_ours">The download is not signed with PulseWave\'s key, so it was deleted.</string>
+    <string name="update_problem_not_newer">The download is not newer than this version.</string>
 </resources>

@@ -19,7 +19,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-private val Context.settingsStore by preferencesDataStore(name = "settings")
+/** Shared with AppSettings: a file may have only one of these. */
+internal val Context.settingsStore by preferencesDataStore(name = "settings")
 private val HIDDEN_FOLDERS = stringSetPreferencesKey("hidden_folders")
 private val SONG_SORT = stringPreferencesKey("song_sort")
 private val ALBUM_SORT = stringPreferencesKey("album_sort")

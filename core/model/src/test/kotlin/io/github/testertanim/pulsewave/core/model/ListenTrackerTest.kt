@@ -120,4 +120,31 @@ class ListenTrackerTest {
 
         assertNull(tracker.msUntilCounted())
     }
+
+    @Test
+    fun `at double speed half the song takes half as long`() {
+        start(one)
+        tracker.setSpeed(2f)
+
+        assertEquals(50_000L, tracker.msUntilCounted())
+        clock = 50_000
+        tracker.check()
+
+        assertEquals(listOf(Listen(one, 1_000_000, 100_000)), records)
+    }
+
+    @Test
+    fun `a change of speed keeps what was already heard`() {
+        start(one)
+        clock = 60_000
+        tracker.setSpeed(0.5f)
+
+        // 40 seconds of the song are still needed, which now take 80.
+        assertEquals(80_000L, tracker.msUntilCounted())
+        clock = 80_000
+        tracker.setPlaying(false)
+        tracker.setPlaying(true)
+
+        assertEquals(60_000L, tracker.msUntilCounted())
+    }
 }

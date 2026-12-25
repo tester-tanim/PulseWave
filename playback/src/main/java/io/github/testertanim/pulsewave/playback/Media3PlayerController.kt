@@ -73,6 +73,9 @@ class Media3PlayerController(context: Context) : PlayerController {
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
 
+        override fun onExtrasChanged(controller: MediaController, extras: Bundle) =
+            publish(controller)
+
         override fun onDisconnected(controller: MediaController) = disconnect()
     }
 
@@ -164,6 +167,12 @@ class Media3PlayerController(context: Context) : PlayerController {
 
     override fun setRepeat(mode: RepeatMode) = withController { it.repeatMode = mode.toPlayer() }
 
+    override fun setSpeed(speed: Float) = withController { it.setPlaybackSpeed(speed) }
+
+    override fun setSleep(request: SleepRequest?) = withController {
+        it.sendCustomCommand(SessionCommand(COMMAND_SLEEP, Bundle.EMPTY), request.toBundle())
+    }
+
     private fun Player.start(songs: List<Song>, startIndex: Int) {
         if (songs.isEmpty()) return
         setMediaItems(songs.map { it.toMediaItem() }, startIndex, C.TIME_UNSET)
@@ -207,6 +216,8 @@ class Media3PlayerController(context: Context) : PlayerController {
             hasNext = player.hasNextMediaItem(),
             shuffle = player.shuffleModeEnabled,
             repeat = repeatModeOf(player.repeatMode),
+            speed = player.playbackParameters.speed,
+            sleep = (player as? MediaController)?.sessionExtras?.toSleepTimer(),
         )
     }
 

@@ -1,5 +1,7 @@
 package io.github.testertanim.pulsewave.core.model
 
+import kotlin.math.ceil
+
 /** One play of a song. Recording the same song and start time again replaces it. */
 data class Listen(val songId: SongId, val playedAt: Long, val listenedMs: Long)
 
@@ -32,9 +34,12 @@ class ListenTracker(
     private var playingSince = 0L
     private var startedAt = 0L
     private var counted = false
+    private var speed = 1f
 
+    /** How much of the song has gone by, which at double speed is twice the time spent. */
     private val heardMs: Long
-        get() = heardBeforeMs + if (playing) elapsedMs() - playingSince else 0
+        get() = heardBeforeMs +
+            if (playing) ((elapsedMs() - playingSince) * speed.toDouble()).toLong() else 0
 
     /** Another song was loaded, or this one starts again. Null means none is loaded. */
     fun load(id: SongId?) {
@@ -62,15 +67,26 @@ class ListenTracker(
             playingSince = elapsedMs()
             if (heardBeforeMs == 0L) startedAt = nowMs()
         } else {
-            heardBeforeMs += elapsedMs() - playingSince
+            heardBeforeMs = heardMs
         }
         playing = value
     }
 
-    /** How much more listening makes the song count. Null when there is nothing to wait for. */
+    fun setSpeed(value: Float) {
+        if (value == speed) return
+        if (playing) {
+            // What was heard so far went by at the old speed.
+            heardBeforeMs = heardMs
+            playingSince = elapsedMs()
+        }
+        speed = value
+    }
+
+    /** How long from now until the song counts. Null when there is nothing to wait for. */
     fun msUntilCounted(): Long? {
         if (songId == null || counted || durationMs <= 0) return null
-        return (minOf(durationMs / 2, LONGEST_WAIT_MS) - heardMs).coerceAtLeast(0)
+        val left = (minOf(durationMs / 2, LONGEST_WAIT_MS) - heardMs).coerceAtLeast(0)
+        return ceil(left / speed.toDouble()).toLong()
     }
 
     /** Records the song if it has now been heard enough. */

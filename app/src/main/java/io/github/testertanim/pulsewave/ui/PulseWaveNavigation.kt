@@ -2,13 +2,16 @@ package io.github.testertanim.pulsewave.ui
 
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,6 +28,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import io.github.testertanim.pulsewave.BuildConfig
 import io.github.testertanim.pulsewave.R
 import io.github.testertanim.pulsewave.core.model.SongId
 import io.github.testertanim.pulsewave.playback.PlaybackProblem
@@ -52,6 +56,9 @@ import io.github.testertanim.pulsewave.ui.library.LibraryScreen
 import io.github.testertanim.pulsewave.ui.library.LibraryState
 import io.github.testertanim.pulsewave.ui.library.LibraryViewModel
 import io.github.testertanim.pulsewave.ui.library.rememberMusicAccess
+import io.github.testertanim.pulsewave.ui.lyrics.LyricsActions
+import io.github.testertanim.pulsewave.ui.lyrics.LyricsScreen
+import io.github.testertanim.pulsewave.ui.lyrics.LyricsViewModel
 import io.github.testertanim.pulsewave.ui.player.NowPlayingActions
 import io.github.testertanim.pulsewave.ui.player.NowPlayingScreen
 import io.github.testertanim.pulsewave.ui.playlist.PlaylistActions
@@ -62,6 +69,14 @@ import io.github.testertanim.pulsewave.ui.queue.QueueScreen
 import io.github.testertanim.pulsewave.ui.search.SearchActions
 import io.github.testertanim.pulsewave.ui.search.SearchScreen
 import io.github.testertanim.pulsewave.ui.search.SearchViewModel
+import io.github.testertanim.pulsewave.ui.settings.BatteryScreen
+import io.github.testertanim.pulsewave.ui.settings.CrashScreen
+import io.github.testertanim.pulsewave.ui.settings.CrashViewModel
+import io.github.testertanim.pulsewave.ui.settings.SettingsActions
+import io.github.testertanim.pulsewave.ui.settings.SettingsScreen
+import io.github.testertanim.pulsewave.ui.settings.SettingsViewModel
+import io.github.testertanim.pulsewave.ui.settings.UpdateScreen
+import io.github.testertanim.pulsewave.ui.settings.UpdateViewModel
 
 /** Every screen of the app, and the ways between them. */
 @Composable
@@ -80,6 +95,9 @@ fun PulseWaveNavigation(player: PlayerController) {
     val playlists by actions.playlists.collectAsStateWithLifecycle()
     val favourites by actions.favourites.collectAsStateWithLifecycle()
     ReportActions(actions, snackbar)
+    // One for the whole app, so that a download goes on while other screens are open.
+    val updates: UpdateViewModel = hiltViewModel()
+    val update by updates.state.collectAsStateWithLifecycle()
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
     // The songs waiting for a playlist to be chosen, or named.
     var picking by remember { mutableStateOf<List<SongId>?>(null) }
@@ -100,6 +118,7 @@ fun PulseWaveNavigation(player: PlayerController) {
     val openArtist = { id: String -> open(Routes.artist(id)) }
     val openGenre = { name: String -> open(Routes.genre(name)) }
     val back: () -> Unit = { navigation.navigateUp() }
+    AnnounceUpdate(updates, snackbar, onView = { open(Routes.UPDATE) })
 
     val gate = GateActions(
         allowAccess = music.request,
@@ -124,7 +143,7 @@ fun PulseWaveNavigation(player: PlayerController) {
         snackbar = snackbar,
     ) { padding ->
         val buttons: @Composable () -> Unit = {
-            MainActions(onOpenFolders = openFolders, onOpenAbout = { open(Routes.ABOUT) })
+            MainActions(onOpenFolders = openFolders, onOpenSettings = { open(Routes.SETTINGS) })
         }
         NavHost(
             navigation,
@@ -248,6 +267,25 @@ fun PulseWaveNavigation(player: PlayerController) {
                         openQueue = { open(Routes.QUEUE) },
                         setFavourite = actions::setFavourite,
                         addToPlaylist = { picking = listOf(it) },
+                        openLyrics = { open(Routes.LYRICS) },
+                    ),
+                )
+            }
+            composable(Routes.LYRICS) {
+                val lyrics: LyricsViewModel = hiltViewModel()
+                val page by lyrics.page.collectAsStateWithLifecycle()
+                LyricsScreen(
+                    page = page,
+                    state = playerState,
+                    positionMs = { player.positionMs },
+                    snackbar = snackbar,
+                    actions = LyricsActions(
+                        back = back,
+                        retry = lyrics::retry,
+                        seekTo = player::seekTo,
+                        togglePlayPause = player::togglePlayPause,
+                        next = player::next,
+                        openNowPlaying = back,
                     ),
                 )
             }
@@ -269,6 +307,55 @@ fun PulseWaveNavigation(player: PlayerController) {
             }
             composable(Routes.ABOUT) {
                 AboutScreen(onBack = back)
+            }
+            composable(Routes.SETTINGS) {
+                val settings: SettingsViewModel = hiltViewModel()
+                val appearance by settings.appearance.collectAsStateWithLifecycle()
+                val checkForUpdates by settings.checkForUpdates.collectAsStateWithLifecycle()
+                val failed = stringResource(R.string.message_save_failed)
+                LaunchedEffect(settings) {
+                    settings.saveFailed.collect { snackbar.showSnackbar(failed) }
+                }
+                SettingsScreen(
+                    appearance = appearance,
+                    checkForUpdates = checkForUpdates,
+                    snackbar = snackbar,
+                    actions = SettingsActions(
+                        back = back,
+                        setTheme = settings::setTheme,
+                        setWallpaperColours = settings::setWallpaperColours,
+                        setCheckForUpdates = settings::setCheckForUpdates,
+                        openFolders = openFolders,
+                        openBattery = { open(Routes.BATTERY) },
+                        openUpdate = { open(Routes.UPDATE) },
+                        openCrashes = { open(Routes.CRASHES) },
+                        openAbout = { open(Routes.ABOUT) },
+                    ),
+                )
+            }
+            composable(Routes.BATTERY) {
+                BatteryScreen(onBack = back, snackbar = snackbar)
+            }
+            composable(Routes.UPDATE) {
+                UpdateScreen(
+                    state = update,
+                    currentVersion = BuildConfig.VERSION_NAME,
+                    snackbar = snackbar,
+                    onBack = back,
+                    onCheck = updates::check,
+                    onDownload = updates::download,
+                )
+            }
+            composable(Routes.CRASHES) {
+                val crashes: CrashViewModel = hiltViewModel()
+                val reports by crashes.reports.collectAsStateWithLifecycle()
+                CrashScreen(
+                    reports = reports,
+                    snackbar = snackbar,
+                    onBack = back,
+                    onRetry = crashes::load,
+                    onClear = crashes::clear,
+                )
             }
         }
     }
@@ -311,6 +398,23 @@ fun PulseWaveNavigation(player: PlayerController) {
             },
             onDismiss = { naming = null },
         )
+    }
+}
+
+/** Says once that the app has found a newer version of itself. */
+@Composable
+private fun AnnounceUpdate(updates: UpdateViewModel, snackbar: SnackbarHostState, onView: () -> Unit) {
+    val context = LocalContext.current
+    val view by rememberUpdatedState(onView)
+    LaunchedEffect(updates) {
+        updates.found.collect { version ->
+            val result = snackbar.showSnackbar(
+                message = context.getString(R.string.update_available, version.toString()),
+                actionLabel = context.getString(R.string.update_view),
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) view()
+        }
     }
 }
 
