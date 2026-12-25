@@ -16,9 +16,11 @@ import io.github.testertanim.pulsewave.core.model.unshuffledOrder
  * [handler] must be on the player's thread.
  */
 internal class ShuffleQueue(
-    private val player: Player,
+    private val decks: Decks,
     private val handler: Handler,
 ) : Player.Listener {
+
+    private val player: Player get() = decks.player
 
     /** The queue keys in the order they had before shuffling. Null while not shuffled. */
     private var before: List<Long>? = null

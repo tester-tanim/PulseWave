@@ -7,9 +7,11 @@ import io.github.testertanim.pulsewave.core.model.FailureStreak
 
 /** Moves past a file that cannot be played, but stops after several in a row. */
 internal class SkipDamagedFiles(
-    private val player: Player,
+    private val decks: Decks,
     private val onProblem: (PlaybackProblem) -> Unit,
 ) : Player.Listener {
+
+    private val player: Player get() = decks.player
 
     private val streak = FailureStreak()
 

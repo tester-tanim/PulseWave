@@ -106,6 +106,7 @@ class PlaylistScreenTest {
                         addToPlaylist = { events += "add" },
                         setFavourite = { _, on -> events += "favourite $on" },
                         removeFromPlaylist = { playlist, id -> events += "remove $playlist ${id.value}" },
+                        editTags = { events += "edit ${it.value}" },
                     ),
                     onDismiss = {},
                 )

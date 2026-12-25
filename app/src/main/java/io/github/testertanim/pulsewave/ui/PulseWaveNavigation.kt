@@ -69,14 +69,19 @@ import io.github.testertanim.pulsewave.ui.queue.QueueScreen
 import io.github.testertanim.pulsewave.ui.search.SearchActions
 import io.github.testertanim.pulsewave.ui.search.SearchScreen
 import io.github.testertanim.pulsewave.ui.search.SearchViewModel
+import io.github.testertanim.pulsewave.ui.settings.BackupScreen
+import io.github.testertanim.pulsewave.ui.settings.BackupViewModel
 import io.github.testertanim.pulsewave.ui.settings.BatteryScreen
 import io.github.testertanim.pulsewave.ui.settings.CrashScreen
 import io.github.testertanim.pulsewave.ui.settings.CrashViewModel
 import io.github.testertanim.pulsewave.ui.settings.SettingsActions
 import io.github.testertanim.pulsewave.ui.settings.SettingsScreen
 import io.github.testertanim.pulsewave.ui.settings.SettingsViewModel
+import io.github.testertanim.pulsewave.ui.settings.SoundScreen
+import io.github.testertanim.pulsewave.ui.settings.SoundViewModel
 import io.github.testertanim.pulsewave.ui.settings.UpdateScreen
 import io.github.testertanim.pulsewave.ui.settings.UpdateViewModel
+import io.github.testertanim.pulsewave.ui.tags.TagsRoute
 
 /** Every screen of the app, and the ways between them. */
 @Composable
@@ -326,12 +331,37 @@ fun PulseWaveNavigation(player: PlayerController) {
                         setWallpaperColours = settings::setWallpaperColours,
                         setCheckForUpdates = settings::setCheckForUpdates,
                         openFolders = openFolders,
+                        openSound = { open(Routes.SOUND) },
+                        openBackup = { open(Routes.BACKUP) },
                         openBattery = { open(Routes.BATTERY) },
                         openUpdate = { open(Routes.UPDATE) },
                         openCrashes = { open(Routes.CRASHES) },
                         openAbout = { open(Routes.ABOUT) },
                     ),
                 )
+            }
+            composable(Routes.SOUND) {
+                val sound: SoundViewModel = hiltViewModel()
+                val choices by sound.sound.collectAsStateWithLifecycle()
+                val failed = stringResource(R.string.message_save_failed)
+                LaunchedEffect(sound) {
+                    sound.saveFailed.collect { snackbar.showSnackbar(failed) }
+                }
+                SoundScreen(choices, snackbar, onChange = sound::change, onBack = back)
+            }
+            composable(Routes.BACKUP) {
+                val backup: BackupViewModel = hiltViewModel()
+                val stage by backup.stage.collectAsStateWithLifecycle()
+                BackupScreen(
+                    stage = stage,
+                    snackbar = snackbar,
+                    onSave = backup::save,
+                    onRestore = backup::restore,
+                    onBack = back,
+                )
+            }
+            composable(Routes.TAGS) {
+                TagsRoute(hiltViewModel(), snackbar, onBack = back)
             }
             composable(Routes.BATTERY) {
                 BatteryScreen(onBack = back, snackbar = snackbar)
@@ -370,6 +400,7 @@ fun PulseWaveNavigation(player: PlayerController) {
                 addToPlaylist = { picking = it },
                 setFavourite = actions::setFavourite,
                 removeFromPlaylist = actions::remove,
+                editTags = { open(Routes.tags(it)) },
             ),
             onDismiss = { menu = null },
         )

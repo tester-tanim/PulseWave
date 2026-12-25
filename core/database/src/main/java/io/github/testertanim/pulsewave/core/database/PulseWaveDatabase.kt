@@ -31,6 +31,8 @@ abstract class PulseWaveDatabase : RoomDatabase() {
 
     abstract fun queueDao(): QueueDao
 
+    abstract fun backupDao(): BackupDao
+
     companion object {
         fun open(context: Context): PulseWaveDatabase =
             Room.databaseBuilder(context, PulseWaveDatabase::class.java, "pulsewave.db").build()

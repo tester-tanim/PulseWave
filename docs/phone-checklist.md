@@ -2,6 +2,37 @@
 
 Run these on a real phone. An emulator cannot prove them.
 
+## Phase 7
+
+Sound
+- [ ] Settings, Sound: each equaliser slider can be heard at once while music plays, and
+      switching the equaliser off brings back the normal sound.
+- [ ] Bass boost at full does not crackle on headphones or the speaker.
+- [ ] "Even volume" makes a quiet and a loud song (with ReplayGain tags) about equally loud.
+- [ ] The choices survive a restart.
+
+Crossfade
+- [ ] At 6 seconds, one song blends into the next, also with the screen off.
+- [ ] Pause, skip, and go back during the blend: only the right song is heard afterwards.
+- [ ] A phone call or unplugged headphones during the blend stop both songs.
+- [ ] Repeat one, and the sleep timer "At the end of this song", still work.
+
+Song details (try it on a copy of a song first)
+- [ ] Change the title and album of an MP3, a FLAC and an M4A. The library shows the change,
+      and the song still plays and keeps its cover.
+- [ ] Say no when Android asks: nothing changes, and the app says so.
+- [ ] A song on the SD card can be edited too.
+
+Widget
+- [ ] Add the PulseWave widget. Play, pause and skip work with the app closed.
+- [ ] After restarting the phone it shows the last song, and Play starts it.
+- [ ] It is readable in light and dark theme.
+
+Backup
+- [ ] Save a backup, delete a playlist, restore: the playlist is back, nothing is doubled.
+- [ ] Restore on another phone with the same songs.
+- [ ] Choosing some other file says it is not a backup.
+
 ## Phase 6
 
 Lyrics

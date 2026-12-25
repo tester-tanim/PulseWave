@@ -39,6 +39,8 @@ data class SettingsActions(
     val setWallpaperColours: (Boolean) -> Unit,
     val setCheckForUpdates: (Boolean) -> Unit,
     val openFolders: () -> Unit,
+    val openSound: () -> Unit,
+    val openBackup: () -> Unit,
     val openBattery: () -> Unit,
     val openUpdate: () -> Unit,
     val openCrashes: () -> Unit,
@@ -73,7 +75,9 @@ fun SettingsScreen(
 
             Heading(R.string.settings_music)
             Entry(R.string.folders_title, stringResource(R.string.folders_detail), actions.openFolders)
+            Entry(R.string.sound_title, stringResource(R.string.sound_detail), actions.openSound)
             Entry(R.string.battery_title, stringResource(R.string.battery_detail), actions.openBattery)
+            Entry(R.string.backup_title, stringResource(R.string.backup_detail), actions.openBackup)
 
             Heading(R.string.settings_updates)
             Entry(R.string.update_check, null, actions.openUpdate)
@@ -109,7 +113,7 @@ private fun ThemeChoice.label() = when (this) {
 }
 
 @Composable
-private fun Heading(text: Int) {
+internal fun Heading(text: Int) {
     Text(
         stringResource(text),
         style = MaterialTheme.typography.titleSmall,
@@ -129,7 +133,7 @@ private fun Entry(title: Int, detail: String?, onClick: () -> Unit) {
 
 /** A switch whose whole row can be tapped. */
 @Composable
-private fun Choice(title: Int, detail: String, on: Boolean, onChange: (Boolean) -> Unit) {
+internal fun Choice(title: Int, detail: String, on: Boolean, onChange: (Boolean) -> Unit) {
     ListItem(
         headlineContent = { Text(stringResource(title)) },
         supportingContent = { Text(detail) },

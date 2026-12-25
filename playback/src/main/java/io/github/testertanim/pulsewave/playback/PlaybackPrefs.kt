@@ -8,7 +8,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
 import kotlinx.coroutines.flow.first
 
-private val Context.playbackStore by preferencesDataStore(name = "playback")
+/** Shared with SoundSettings: a file may have only one of these. */
+internal val Context.playbackStore by preferencesDataStore(name = "playback")
 private val SPEED = floatPreferencesKey("speed")
 
 /** The choices about playback that outlive the service. */

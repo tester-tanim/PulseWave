@@ -29,3 +29,15 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+== io.github.kyant0:taglib
+The wrapper is under the Apache License 2.0. It contains two libraries of its own:
+
+TagLib, https://taglib.org/
+Copyright (C) 2002 - 2008 by Scott Wheeler, and later contributors.
+Used under the Mozilla Public License 1.1, https://www.mozilla.org/MPL/1.1/
+PulseWave does not change it. The source code, under that same licence, is at
+https://github.com/Kyant0/taglib and https://github.com/taglib/taglib
+
+UTF8-CPP, https://github.com/nemtrif/utfcpp
+Copyright 2006-2016 Nemanja Trifunovic
+Used under the Boost Software License 1.0, https://www.boost.org/LICENSE_1_0.txt

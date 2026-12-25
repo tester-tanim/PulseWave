@@ -13,10 +13,12 @@ import io.github.testertanim.pulsewave.core.model.SongId
  * notification or a headset. [handler] must be on the player's thread.
  */
 internal class RecordPlays(
-    private val player: Player,
+    private val decks: Decks,
     private val tracker: ListenTracker,
     private val handler: Handler,
 ) : Player.Listener {
+
+    private val player: Player get() = decks.player
 
     private val check = Runnable {
         tracker.check()

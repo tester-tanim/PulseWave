@@ -178,6 +178,70 @@
     <string name="battery_open_list">Open battery optimisation list</string>
     <string name="battery_names_differ">Menu names differ between phones and Android versions.</string>
 
+    <string name="sound_title">Sound</string>
+    <string name="sound_detail">Equaliser, bass, even volume and crossfade</string>
+    <string name="sound_equaliser">Equaliser</string>
+    <string name="sound_equaliser_detail">Turn ten ranges of sound up or down</string>
+    <string name="sound_hertz">%1$s Hz</string>
+    <string name="sound_kilohertz">%1$s kHz</string>
+    <string name="sound_decibels">%1$s dB</string>
+    <string name="sound_preset_flat">Flat</string>
+    <string name="sound_preset_bass">More bass</string>
+    <string name="sound_preset_treble">More treble</string>
+    <string name="sound_preset_voice">Clear voices</string>
+    <string name="sound_preset_lively">Lively</string>
+    <string name="sound_bass">Bass boost</string>
+    <string name="sound_level">Even volume</string>
+    <string name="sound_level_detail">Plays quiet and loud songs equally loud, using the ReplayGain values inside the files. Songs without them stay as they are.</string>
+    <string name="sound_level_off">Off</string>
+    <string name="sound_level_song">For each song</string>
+    <string name="sound_level_album">For each album</string>
+    <string name="sound_crossfade">Crossfade</string>
+    <string name="sound_crossfade_detail">The end of a song blends into the next one</string>
+    <string name="sound_off">Off</string>
+    <plurals name="sound_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+
+    <string name="backup_title">Backup</string>
+    <string name="backup_detail">Save or restore your playlists and settings</string>
+    <string name="backup_explanation">A backup holds your playlists, favourites, play history and settings. It does not hold the songs themselves.</string>
+    <string name="backup_restore_explanation">Restoring adds to the playlists, favourites and history you have now, and replaces your settings. Songs are matched with the files on this phone.</string>
+    <string name="backup_save">Save a backup</string>
+    <string name="backup_restore">Restore a backup</string>
+    <string name="backup_working">Working…</string>
+    <string name="backup_saved">Backup saved.</string>
+    <string name="backup_restored">Backup restored.</string>
+    <plurals name="backup_missing">
+        <item quantity="one">%1$d song in it was not found on this phone.</item>
+        <item quantity="other">%1$d songs in it were not found on this phone.</item>
+    </plurals>
+    <string name="backup_save_failed">The backup couldn\'t be saved there.</string>
+    <string name="backup_restore_failed">The backup couldn\'t be restored.</string>
+    <string name="backup_not_ours">That file is not a PulseWave backup.</string>
+    <string name="backup_too_new">That backup was made by a newer version of PulseWave. Update the app first.</string>
+
+    <string name="tags_edit">Edit details</string>
+    <string name="tags_title">Title</string>
+    <string name="tags_artist">Artist</string>
+    <string name="tags_artist_hint">Separate several artists with semicolons</string>
+    <string name="tags_album">Album</string>
+    <string name="tags_album_artist">Album artist</string>
+    <string name="tags_year">Year</string>
+    <string name="tags_genre">Genre</string>
+    <string name="tags_track">Track number</string>
+    <string name="tags_disc">Disc number</string>
+    <string name="tags_explanation">This changes the song file itself.</string>
+    <string name="tags_in_use">This song is loaded in the player. Play another song first, then save.</string>
+    <string name="tags_not_allowed">Nothing was changed, because Android was not allowed to edit the file.</string>
+    <string name="tags_save_failed">The details couldn\'t be saved.</string>
+    <string name="tags_unreadable">The details of this file can\'t be edited.</string>
+
+    <string name="widget_label">PulseWave player</string>
+    <string name="widget_description">Shows the song and lets you pause and skip</string>
+    <string name="widget_empty">Tap to choose some music</string>
+
     <string name="crash_title">Crash log</string>
     <string name="crash_detail">What happened if PulseWave stopped by itself</string>
     <string name="crash_none">No crashes recorded.</string>

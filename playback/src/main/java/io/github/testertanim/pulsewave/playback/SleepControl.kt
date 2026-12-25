@@ -14,10 +14,12 @@ import androidx.media3.exoplayer.ExoPlayer
  */
 @OptIn(UnstableApi::class)
 internal class SleepControl(
-    private val player: ExoPlayer,
+    private val decks: Decks,
     private val handler: Handler,
     private val changed: (SleepTimer?) -> Unit,
 ) : Player.Listener {
+
+    private val player: ExoPlayer get() = decks.player
 
     private var timer: SleepTimer? = null
     private val expire = Runnable { check() }

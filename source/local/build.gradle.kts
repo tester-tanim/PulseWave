@@ -22,5 +22,7 @@ kotlin {
 dependencies {
     api(project(":core:model"))
     implementation(libs.coroutines.android)
+    // Reads and writes the tags inside song files.
+    implementation(libs.taglib)
     testImplementation(libs.junit)
 }

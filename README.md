@@ -63,9 +63,9 @@ needs its copyright notice in `app/src/main/assets/notices.txt`; the check says 
 | `app` | Start-up, navigation, theme, screens |
 | `core:model` | Plain Kotlin types, `MusicSource`, search, queue rules, play counting and rescan matching |
 | `core:database` | The Room library, the scanner, the play history, playlists and the saved queue |
-| `playback` | `PlaybackService`, `PlayerController`, speed and the sleep timer |
+| `playback` | `PlaybackService`, `PlayerController`, speed, the sleep timer, sound effects and crossfade |
 | `lyrics` | Finding and reading lyrics |
-| `source:local` | Music on the device, through MediaStore |
+| `source:local` | Music on the device, through MediaStore, and the tag editor |
 
 CI runs the tests that need no device. Run `connectedDebugAndroidTest` yourself
 before a release.
@@ -81,6 +81,22 @@ file's own tags.
 Shuffling rearranges the queue itself, so the queue screen always shows what plays
 next; the earlier order is kept to go back to. The queue is saved as it changes, and
 the position every five seconds, so both survive the app being force stopped.
+
+The equaliser, bass boost and ReplayGain are one Media3 `AudioProcessor`. ReplayGain values
+are read from each file's tags as it is opened, so they are not in the database. A limiter
+keeps boosted sound from clipping.
+
+Crossfade uses two players. The second opens the next song near the end of the current
+one, takes over the queue and the media session when the fade begins, and the first plays
+its song out. `Decks` holds both; everything that listens to the player goes through it.
+
+The tag editor tries every change on a copy of the file first. The widget is drawn from
+the app but fed by the playback service, so it works with the app closed.
+
+A backup is a JSON file with the playlists, favourites, history and settings. Restoring
+adds to what is there, and finds songs by place, then by name and size, then by title,
+artist and length. A change that an older app could not read needs a higher `FORMAT` in
+`BackupFile.kt`.
 
 ## End-to-end test
 

@@ -70,6 +70,30 @@ class ListsTest {
     }
 
     @Test
+    fun restoringABackupTwiceAddsEverythingOnce() = runBlocking {
+        val mine = create("Mine")
+        playlists.add(mine, ids(3))
+        val backup = database.backupDao()
+
+        repeat(2) {
+            backup.restore(
+                playlists = listOf(
+                    RestoredPlaylist("Mine", 5, ids(1, 3)),
+                    RestoredPlaylist("Other", 6, ids(2)),
+                ),
+                favourites = listOf(FavouriteEntity("local:2", 7)),
+                plays = listOf(PlayEntity("local:1", 8, 900)),
+            )
+        }
+
+        val saved = backup.lists()
+        assertEquals(listOf("Mine", "Other"), saved.playlists.map { it.name }.sorted())
+        assertEquals(ids(3, 1), songsOf(mine))
+        assertEquals(ids(2), saved.favourites.map { it.songId })
+        assertEquals(1, saved.plays.size)
+    }
+
+    @Test
     fun aMissingFileStaysInItsPlaylist() = runBlocking {
         val id = create("Mine")
         playlists.add(id, ids(1, 2))

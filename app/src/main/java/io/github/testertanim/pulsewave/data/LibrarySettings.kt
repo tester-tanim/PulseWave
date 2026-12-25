@@ -56,6 +56,11 @@ class LibrarySettings @Inject constructor(@ApplicationContext private val contex
         }
     }
 
+    /** Replaces the whole choice, as when a backup is restored. */
+    suspend fun setHiddenFolders(folders: Set<String>) {
+        context.settingsStore.edit { it[HIDDEN_FOLDERS] = folders }
+    }
+
     suspend fun setSorting(sorting: LibrarySorting) {
         context.settingsStore.edit {
             it[SONG_SORT] = sorting.songs.stored()

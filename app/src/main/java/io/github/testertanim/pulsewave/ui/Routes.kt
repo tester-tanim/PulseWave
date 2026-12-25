@@ -2,6 +2,7 @@ package io.github.testertanim.pulsewave.ui
 
 import android.net.Uri
 import io.github.testertanim.pulsewave.R
+import io.github.testertanim.pulsewave.core.model.SongId
 
 internal object Routes {
     const val HOME = "home"
@@ -21,6 +22,9 @@ internal object Routes {
     const val BATTERY = "battery"
     const val UPDATE = "update"
     const val CRASHES = "crashes"
+    const val SOUND = "sound"
+    const val BACKUP = "backup"
+    const val TAGS = "tags/{song}"
 
     /** The screens that have the mini player under them. */
     val browsing = setOf(HOME, LIBRARY, SEARCH, ALBUM, ARTIST, GENRE, PLAYLIST, FAVOURITES)
@@ -30,6 +34,7 @@ internal object Routes {
     fun artist(id: String) = "artist/${Uri.encode(id)}"
     fun genre(name: String) = "genre/${Uri.encode(name)}"
     fun playlist(id: Long) = "playlist/$id"
+    fun tags(song: SongId) = "tags/${Uri.encode(song.value)}"
 }
 
 /** The three places the bar at the bottom leads to. */

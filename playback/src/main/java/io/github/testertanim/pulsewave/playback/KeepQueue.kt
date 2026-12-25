@@ -15,11 +15,13 @@ private const val SAVE_EVERY_MS = 5_000L
  * player's thread.
  */
 internal class KeepQueue(
-    private val player: Player,
+    private val decks: Decks,
     private val shuffle: ShuffleQueue,
     private val store: QueueStore,
     private val handler: Handler,
 ) : Player.Listener {
+
+    private val player: Player get() = decks.player
 
     private var started = false
     private var queueChanged = false

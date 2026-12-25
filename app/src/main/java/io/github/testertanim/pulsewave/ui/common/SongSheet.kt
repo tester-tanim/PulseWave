@@ -44,6 +44,7 @@ data class SongSheetActions(
     val addToPlaylist: (List<SongId>) -> Unit,
     val setFavourite: (SongId, Boolean) -> Unit,
     val removeFromPlaylist: (Long, SongId) -> Unit,
+    val editTags: (SongId) -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,6 +92,11 @@ fun SongSheet(
                     if (favourite) R.string.remove_from_favourites else R.string.add_to_favourites,
                 ) {
                     choose { actions.setFavourite(song.id, !favourite) }
+                }
+                if (target.playable) {
+                    Choice(R.drawable.ic_edit, R.string.tags_edit) {
+                        choose { actions.editTags(song.id) }
+                    }
                 }
                 target.fromPlaylist?.let { playlist ->
                     Choice(R.drawable.ic_close, R.string.remove_from_playlist) {
