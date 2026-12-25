@@ -2,6 +2,8 @@ package io.github.testertanim.pulsewave.playback
 
 import android.app.PendingIntent
 import android.os.Bundle
+import android.os.Handler
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -15,11 +17,20 @@ import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import dagger.hilt.android.AndroidEntryPoint
+import io.github.testertanim.pulsewave.core.model.ListenTracker
+import io.github.testertanim.pulsewave.core.model.PlayHistory
+import javax.inject.Inject
 
 /** Owns the player and the queue, so music continues with the screen off or the app closed. */
+@AndroidEntryPoint
 class PlaybackService : MediaSessionService() {
 
+    @Inject
+    lateinit var history: PlayHistory
+
     private var session: MediaSession? = null
+    private var recorder: RecordPlays? = null
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -53,6 +64,12 @@ class PlaybackService : MediaSessionService() {
             },
         )
 
+        recorder = RecordPlays(
+            player,
+            ListenTracker(history, SystemClock::elapsedRealtime, System::currentTimeMillis),
+            Handler(player.applicationLooper),
+        ).also(player::addListener)
+
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this).build()
                 .apply { setSmallIcon(R.drawable.ic_notification) },
@@ -62,6 +79,8 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onDestroy() {
+        recorder?.finish()
+        recorder = null
         session?.run {
             player.release()
             release()

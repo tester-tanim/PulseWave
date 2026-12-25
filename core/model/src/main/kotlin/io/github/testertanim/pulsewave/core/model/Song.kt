@@ -26,4 +26,6 @@ data class Song(
     val coverUri: String?,
     /** The file type, such as `audio/mpeg`, when the source knows it. */
     val mimeType: String? = null,
+    /** The number on the album, when the file says. */
+    val trackNo: Int? = null,
 )

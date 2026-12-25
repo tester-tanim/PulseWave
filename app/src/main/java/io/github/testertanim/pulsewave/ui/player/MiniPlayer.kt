@@ -3,7 +3,6 @@ package io.github.testertanim.pulsewave.ui.player
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -29,6 +28,8 @@ fun MiniPlayer(
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
     onOpen: () -> Unit,
+    /** Where to keep clear of the system's own bar, when nothing is below. */
+    modifier: Modifier = Modifier,
 ) {
     Surface(tonalElevation = 3.dp) {
         Row(
@@ -37,7 +38,7 @@ fun MiniPlayer(
                     onClickLabel = stringResource(R.string.open_now_playing),
                     onClick = onOpen,
                 )
-                .navigationBarsPadding()
+                .then(modifier)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

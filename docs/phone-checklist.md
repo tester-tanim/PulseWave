@@ -2,6 +2,17 @@
 
 Run these on a real phone. An emulator cannot prove them.
 
+## Phase 4
+
+- [ ] Listen to more than half of a few songs: they appear under "Recently played", and the
+      ones you play most under "Most played". A song you skip early does not appear.
+- [ ] Play from the notification or a headset with the app closed: that counts too.
+- [ ] Every album, artist and genre opens the right songs, in the right order.
+- [ ] Each sort order looks right, also with Bangla names, and is remembered after a restart.
+- [ ] Search finds songs, albums and artists in English and Bangla as you type.
+- [ ] Back returns to where you were, with the list in the same place.
+- [ ] With the largest font size, the bottom bar, tabs and cards stay readable.
+
 ## Phase 3
 
 - [ ] Your whole library appears, and the app stays responsive during the first scan.

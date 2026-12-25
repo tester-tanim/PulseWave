@@ -74,7 +74,7 @@ class LibraryScannerTest {
     private fun scan() = runBlocking { scanner.scan(source) }
 
     private fun songs(hidden: List<String> = emptyList()) = runBlocking {
-        database.libraryDao().songs(hidden).first().sortedBy { it.song.id }
+        database.libraryDao().songs(hidden, "Title").first().sortedBy { it.song.id }
     }
 
     @Test
@@ -146,16 +146,16 @@ class LibraryScannerTest {
         runBlocking {
             assertEquals(
                 mapOf("X" to 2, "Y" to 1),
-                dao.albums(emptyList()).first().associate { it.album.title to it.songCount },
+                dao.albums(emptyList(), "Title").first().associate { it.album.title to it.songCount },
             )
             assertEquals(
                 mapOf("A" to 2, "B" to 2),
-                dao.artists(emptyList()).first().associate { it.artist.name to it.songCount },
+                dao.artists(emptyList(), "Name").first().associate { it.artist.name to it.songCount },
             )
-            assertEquals(listOf(GenreCount("Rock", 2)), dao.genres(emptyList()).first())
+            assertEquals(listOf(GenreCount("Rock", 2)), dao.genres(emptyList(), "Name").first())
             assertEquals(
                 mapOf("X" to 2),
-                dao.albums(listOf("/other")).first().associate { it.album.title to it.songCount },
+                dao.albums(listOf("/other"), "Title").first().associate { it.album.title to it.songCount },
             )
         }
         assertEquals(listOf("local:1", "local:2"), songs(hidden = listOf("/other")).map { it.song.id })
@@ -168,7 +168,7 @@ class LibraryScannerTest {
         source.songs = titles.mapIndexed { index, title -> song(index + 1).copy(title = title) }
         scan()
 
-        val ordered = runBlocking { database.libraryDao().songs(emptyList()).first() }
+        val ordered = runBlocking { database.libraryDao().songs(emptyList(), "Title").first() }
 
         // Case does not matter, and Bangla follows Latin.
         assertEquals(
@@ -185,7 +185,7 @@ class LibraryScannerTest {
         source.songs = listOf(song(1, artists = listOf("New"), stamp = "v2"))
         scan()
 
-        val artists = runBlocking { database.libraryDao().artists(emptyList()).first() }
+        val artists = runBlocking { database.libraryDao().artists(emptyList(), "Name").first() }
         assertEquals(listOf("New"), artists.map { it.artist.name })
     }
 

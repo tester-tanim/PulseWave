@@ -3,6 +3,7 @@ package io.github.testertanim.pulsewave
 import android.net.Uri
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.testertanim.pulsewave.core.database.PulseWaveDatabase
 import io.github.testertanim.pulsewave.core.model.Song
 import io.github.testertanim.pulsewave.core.model.SongId
 import io.github.testertanim.pulsewave.playback.PlaybackProblem
@@ -81,6 +82,31 @@ class PlaybackTest {
         )
     }
 
+    @Test
+    fun aSongHeardForHalfItsLengthGoesIntoTheHistory() {
+        // Four seconds long, so it counts after two.
+        play(tone("heard", seconds = 4))
+
+        val database = PulseWaveDatabase.open(app)
+        try {
+            runBlocking {
+                withTimeout(20_000) {
+                    while (database.plays("local:heard") == 0) kotlinx.coroutines.delay(200)
+                }
+            }
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun PulseWaveDatabase.plays(songId: String): Int =
+        openHelper.readableDatabase
+            .query("SELECT COUNT(*) FROM play_history WHERE songId = ?", arrayOf<Any>(songId))
+            .use {
+                it.moveToFirst()
+                it.getInt(0)
+            }
+
     private fun play(vararg songs: Song) =
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             player.play(songs.toList(), 0)
@@ -95,10 +121,10 @@ class PlaybackTest {
     private fun damaged(name: String) =
         song(name, File(app.cacheDir, "$name.mp3").apply { writeText("this is not music") })
 
-    /** Thirty seconds of silence as a WAV file. */
-    private fun tone(name: String): Song {
+    /** Silence as a WAV file. */
+    private fun tone(name: String, seconds: Int = 30): Song {
         val rate = 8_000
-        val dataSize = rate * 2 * 30
+        val dataSize = rate * 2 * seconds
         val buffer = ByteBuffer.allocate(44 + dataSize).order(ByteOrder.LITTLE_ENDIAN)
         buffer.put("RIFF".toByteArray()).putInt(36 + dataSize).put("WAVE".toByteArray())
         buffer.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1)

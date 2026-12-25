@@ -58,9 +58,22 @@ data class ArtistEntity(
 )
 data class SongArtistEntity(val songId: String, val artistId: String, val position: Int)
 
+/** One play. Added in version 2. */
+@Entity(tableName = "play_history", primaryKeys = ["songId", "playedAt"])
+data class PlayEntity(val songId: String, val playedAt: Long, val listenedMs: Long)
+
 data class SongRow(@Embedded val song: SongEntity, val albumTitle: String?)
 
-data class AlbumRow(@Embedded val album: AlbumEntity, val songCount: Int)
+data class AlbumRow(
+    @Embedded val album: AlbumEntity,
+    val songCount: Int,
+    /** When the newest of its songs was added. */
+    val newest: Long,
+    /** How many different artists lead its songs. */
+    val artistCount: Int,
+    /** The album artist, or else the one artist who leads every song. */
+    val shownArtist: String?,
+)
 
 data class ArtistRow(@Embedded val artist: ArtistEntity, val songCount: Int)
 

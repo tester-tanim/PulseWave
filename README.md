@@ -28,8 +28,8 @@ needs its copyright notice in `app/src/main/assets/notices.txt`; the check says 
 | Module | Holds |
 | --- | --- |
 | `app` | Start-up, navigation, theme, screens |
-| `core:model` | Plain Kotlin types, `MusicSource` and the rules for matching a rescan |
-| `core:database` | The Room library and the scanner |
+| `core:model` | Plain Kotlin types, `MusicSource`, search, play counting and rescan matching |
+| `core:database` | The Room library, the scanner and the play history |
 | `playback` | `PlaybackService` and `PlayerController` |
 | `source:local` | Music on the device, through MediaStore |
 
@@ -38,5 +38,7 @@ before a release.
 
 A change to a database table needs a new version number, a migration and a test
 of it. The exported schemas are in `core/database/schemas/`.
+
+A song goes into the play history once half of it, or four minutes, has been heard.
 
 Manual checks are in [docs/phone-checklist.md](docs/phone-checklist.md).

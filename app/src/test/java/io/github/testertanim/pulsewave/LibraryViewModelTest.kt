@@ -3,14 +3,12 @@ package io.github.testertanim.pulsewave
 import app.cash.turbine.test
 import io.github.testertanim.pulsewave.core.model.Song
 import io.github.testertanim.pulsewave.core.model.SongId
-import io.github.testertanim.pulsewave.data.LibraryRepository
 import io.github.testertanim.pulsewave.data.MusicFolder
 import io.github.testertanim.pulsewave.ui.library.LibraryState
 import io.github.testertanim.pulsewave.ui.library.LibraryViewModel
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -22,14 +20,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibraryViewModelTest {
-
-    private class FakeLibrary : LibraryRepository {
-        override val songs = MutableStateFlow(emptyList<Song>())
-        override val folders = MutableStateFlow(emptyList<MusicFolder>())
-        var onScan: () -> Int = { 0 }
-        override suspend fun scan() = onScan()
-        override suspend fun setFolderIncluded(path: String, included: Boolean) = Unit
-    }
 
     private val song =
         Song(SongId("local:1"), "Song", null, null, 1000, "content://1", null)

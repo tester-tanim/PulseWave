@@ -1,15 +1,21 @@
 package io.github.testertanim.pulsewave
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import io.github.testertanim.pulsewave.core.model.Album
+import io.github.testertanim.pulsewave.core.model.Artist
+import io.github.testertanim.pulsewave.core.model.Genre
+import io.github.testertanim.pulsewave.core.model.LibrarySorting
 import io.github.testertanim.pulsewave.core.model.Song
 import io.github.testertanim.pulsewave.core.model.SongId
-import io.github.testertanim.pulsewave.playback.CurrentSong
-import io.github.testertanim.pulsewave.playback.PlayerState
+import io.github.testertanim.pulsewave.core.model.SongSort
+import io.github.testertanim.pulsewave.core.model.Sorting
+import io.github.testertanim.pulsewave.ui.common.Content
 import io.github.testertanim.pulsewave.ui.library.Access
+import io.github.testertanim.pulsewave.ui.library.GateActions
+import io.github.testertanim.pulsewave.ui.library.LibraryActions
 import io.github.testertanim.pulsewave.ui.library.LibraryScreen
 import io.github.testertanim.pulsewave.ui.library.LibraryState
 import io.github.testertanim.pulsewave.ui.theme.PulseWaveTheme
@@ -28,10 +34,10 @@ class LibraryScreenTest {
     )
 
     private val events = mutableListOf<String>()
+    private var sorted: LibrarySorting? = null
 
     private fun show(
         access: Access = Access.Granted,
-        playerState: PlayerState = PlayerState(),
         state: LibraryState = LibraryState.Ready(songs),
     ) {
         compose.setContent {
@@ -39,17 +45,28 @@ class LibraryScreenTest {
                 LibraryScreen(
                     access = access,
                     state = state,
-                    playerState = playerState,
-                    snackbar = SnackbarHostState(),
-                    onAllowAccess = { events += "allow" },
-                    onOpenSettings = { events += "settings" },
-                    onRetry = {},
-                    onPlay = { _, index -> events += "play $index" },
-                    onTogglePlayPause = { events += "toggle" },
-                    onNext = { events += "next" },
-                    onOpenNowPlaying = { events += "open" },
-                    onOpenFolders = { events += "folders" },
-                    onOpenAbout = {},
+                    albums = Content.Ready(
+                        listOf(Album("local:7", "An album", null, true, null, null, 2)),
+                    ),
+                    artists = Content.Ready(listOf(Artist("someone", "Someone", 1))),
+                    genres = Content.Ready(listOf(Genre("Folk", 2))),
+                    sorting = LibrarySorting(),
+                    currentSong = null,
+                    actions = LibraryActions(
+                        play = { _, index -> events += "play $index" },
+                        openAlbum = { events += "album $it" },
+                        openArtist = { events += "artist $it" },
+                        openGenre = { events += "genre $it" },
+                        sort = { sorted = it },
+                        retryList = {},
+                        gate = GateActions(
+                            allowAccess = { events += "allow" },
+                            openSettings = { events += "settings" },
+                            retry = {},
+                            chooseFolders = { events += "folders" },
+                        ),
+                    ),
+                    buttons = {},
                 )
             }
         }
@@ -65,20 +82,30 @@ class LibraryScreenTest {
     }
 
     @Test
-    fun miniPlayerControlsPlayback() {
-        show(
-            playerState = PlayerState(
-                current = CurrentSong(SongId("local:9"), "Loaded", null, null),
-                isPlaying = true,
-                hasNext = true,
-            ),
-        )
+    fun theTabsLeadToAlbumsArtistsAndGenres() {
+        show()
 
-        compose.onNodeWithContentDescription("Pause").performClick()
-        compose.onNodeWithContentDescription("Next song").performClick()
-        compose.onNodeWithText("Loaded").performClick()
+        compose.onNodeWithText("Albums").performClick()
+        compose.onNodeWithText("An album").performClick()
+        compose.onNodeWithText("Artists").performClick()
+        compose.onNodeWithText("Someone").performClick()
+        compose.onNodeWithText("Genres").performClick()
+        compose.onNodeWithText("Folk").performClick()
 
-        assertEquals(listOf("toggle", "next", "open"), events)
+        assertEquals(listOf("album local:7", "artist someone", "genre Folk"), events)
+    }
+
+    @Test
+    fun theSortMenuChangesTheOrder() {
+        show()
+
+        compose.onNodeWithContentDescription("Sort").performClick()
+        compose.onNodeWithText("Date added").performClick()
+        assertEquals(Sorting(SongSort.DateAdded), sorted?.songs)
+
+        compose.onNodeWithContentDescription("Sort").performClick()
+        compose.onNodeWithText("Reverse order").performClick()
+        assertEquals(Sorting(SongSort.Title, reversed = true), sorted?.songs)
     }
 
     @Test
